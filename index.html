@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimum Bancaire — Courbes d'Indifférence CES</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@300;400;500&family=Outfit:wght@200;300;400;500&display=swap');
+:root{--bg:#0a0e1a;--sur:#111827;--sur2:#1a2235;--sur3:#1f2d42;--bdr:rgba(100,160,255,0.12);--acc:#3b82f6;--acc2:#f59e0b;--dan:#ef4444;--pub:#3b82f6;--prv:#f59e0b;--opt:#10b981;--txt:#e2e8f0;--mut:#64748b;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--txt);font-family:'Outfit',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden;}
+header{padding:14px 24px 12px;border-bottom:1px solid var(--bdr);background:linear-gradient(180deg,rgba(59,130,246,.06),transparent);display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.logo{font-family:'DM Serif Display',serif;font-size:1.22rem;color:#fff;}
+.logo span{color:var(--acc);}
+.sub{font-size:.64rem;color:var(--mut);font-family:'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;}
+.badge{margin-left:auto;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:var(--acc);font-size:.58rem;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:20px;letter-spacing:.1em;text-transform:uppercase;}
+.app{display:grid;grid-template-columns:282px 1fr;min-height:calc(100vh - 64px);}
+/* SIDEBAR */
+.sidebar{background:var(--sur);border-right:1px solid var(--bdr);overflow-y:auto;max-height:calc(100vh - 64px);}
+.pnl{border-bottom:1px solid var(--bdr);padding:12px 14px;}
+.ptitle{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.15em;text-transform:uppercase;color:var(--mut);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.ptitle::before{content:'';width:3px;height:3px;background:var(--acc);border-radius:50%;}
+.btabs{display:flex;gap:4px;margin-bottom:12px;}
+.btab{flex:1;padding:5px 2px;border-radius:4px;border:1px solid var(--bdr);background:transparent;color:var(--mut);font-family:'DM Mono',monospace;font-size:.59rem;cursor:pointer;transition:all .2s;text-align:center;}
+.btab.ap{background:rgba(59,130,246,.15);border-color:var(--pub);color:var(--pub);}
+.btab.av{background:rgba(245,158,11,.15);border-color:var(--prv);color:var(--prv);}
+.btab.ab{background:rgba(16,185,129,.15);border-color:var(--opt);color:var(--opt);}
+.sr{margin-bottom:9px;}
+.sl{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.sn{font-size:.67rem;color:var(--txt);}
+.sn sub{font-size:.55rem;color:var(--mut);}
+.sv{font-family:'DM Mono',monospace;font-size:.63rem;color:var(--acc);background:rgba(59,130,246,.1);padding:2px 5px;border-radius:3px;min-width:44px;text-align:center;}
+.sv.pv{color:var(--prv);background:rgba(245,158,11,.1);}
+.sv.nv{color:var(--mut);background:rgba(100,116,139,.1);}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--sur3);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--acc);cursor:pointer;border:2px solid var(--bg);}
+input[type=range].pv::-webkit-slider-thumb{background:var(--prv);}
+input[type=range].nv::-webkit-slider-thumb{background:var(--mut);}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.sbtn{padding:6px 3px;border-radius:4px;border:1px solid var(--bdr);background:var(--sur2);color:var(--txt);font-size:.6rem;cursor:pointer;transition:all .18s;text-align:center;line-height:1.3;font-family:'Outfit',sans-serif;}
+.sbtn:hover{border-color:var(--acc);color:var(--acc);background:rgba(59,130,246,.08);}
+.sbtn.cr{border-color:rgba(239,68,68,.3);}
+.sbtn.cr.on,.sbtn.cr:hover{border-color:var(--dan);color:var(--dan);background:rgba(239,68,68,.1);}
+.sbtn.ex{border-color:rgba(16,185,129,.3);}
+.sbtn.ex.on,.sbtn.ex:hover{border-color:var(--opt);color:var(--opt);background:rgba(16,185,129,.1);}
+.sbtn.on{border-color:var(--acc2);color:var(--acc2);background:rgba(245,158,11,.1);}
+.rbtn{width:100%;margin-top:5px;padding:6px;border-radius:4px;border:1px solid var(--bdr);background:transparent;color:var(--mut);font-size:.6rem;cursor:pointer;transition:all .2s;font-family:'DM Mono',monospace;}
+.rbtn:hover{color:var(--txt);border-color:var(--txt);}
+/* MAIN */
+.main{display:flex;flex-direction:column;overflow:hidden;}
+.vbar{display:flex;background:var(--sur);border-bottom:1px solid var(--bdr);padding:0 16px;overflow-x:auto;flex-shrink:0;}
+.vtab{padding:9px 13px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--mut);font-size:.63rem;font-family:'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.vtab.on{color:var(--acc);border-bottom-color:var(--acc);}
+.carea{flex:1;padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-content:flex-start;overflow-y:auto;}
+.cbox{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:12px;position:relative;flex:1;min-width:280px;}
+.cbox.full{flex:0 0 100%;min-width:0;}
+.ctitle{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+/* KPI strip */
+.kstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px 16px;background:var(--sur);border-top:1px solid var(--bdr);flex-shrink:0;}
+.kcard{background:var(--sur2);border:1px solid var(--bdr);border-radius:5px;padding:7px 10px;}
+.klbl{font-family:'DM Mono',monospace;font-size:.48rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:2px;}
+.kval{font-family:'DM Serif Display',serif;font-size:1.05rem;color:var(--txt);line-height:1;}
+.kval.pub{color:var(--pub);}.kval.priv{color:var(--prv);}.kval.opt{color:var(--opt);}
+.ksub{font-size:.54rem;color:var(--mut);margin-top:1px;}
+.legrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.legi{display:flex;align-items:center;gap:4px;font-size:.6rem;color:var(--mut);}
+.stlbl{position:absolute;top:8px;right:10px;font-family:'DM Mono',monospace;font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:3px;display:none;}
+.stlbl.on{display:block;}
+.stlbl.cr{background:rgba(239,68,68,.15);color:var(--dan);border:1px solid rgba(239,68,68,.3);}
+.stlbl.ex{background:rgba(16,185,129,.15);color:var(--opt);border:1px solid rgba(16,185,129,.3);}
+/* SENSITIVITY */
+.sens-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.sens-sel{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap;}
+.sens-btn{padding:4px 10px;border-radius:4px;border:1px solid var(--bdr);background:var(--sur2);color:var(--mut);font-size:.62rem;font-family:'DM Mono',monospace;cursor:pointer;transition:all .18s;}
+.sens-btn.on{background:rgba(59,130,246,.15);border-color:var(--acc);color:var(--acc);}
+/* INTERPRETATION */
+.interp-area{flex:1;padding:14px 20px;overflow-y:auto;}
+.interp-section{margin-bottom:22px;}
+.interp-h1{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--txt);margin-bottom:10px;border-bottom:1px solid var(--bdr);padding-bottom:6px;}
+.interp-h2{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;margin-top:14px;}
+.interp-h2.priv{color:var(--prv);}
+.interp-h2.red{color:var(--dan);}
+.interp-h2.green{color:var(--opt);}
+.interp-p{font-size:.78rem;line-height:1.7;color:#b0bec5;margin-bottom:6px;}
+.interp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.interp-card{background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px 14px;}
+.interp-card h3{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:7px;}
+.interp-card h3.pub{color:var(--pub);}
+.interp-card h3.priv{color:var(--prv);}
+.interp-card h3.cr{color:var(--dan);}
+.interp-card h3.ex{color:var(--opt);}
+.interp-card p{font-size:.73rem;color:#94a3b8;line-height:1.65;}
+.param-table{width:100%;border-collapse:collapse;font-size:.72rem;margin-bottom:10px;}
+.param-table th{font-family:'DM Mono',monospace;font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--bdr);text-align:left;}
+.param-table td{padding:6px 8px;border-bottom:1px solid rgba(100,160,255,0.06);color:#94a3b8;vertical-align:top;}
+.param-table td:first-child{font-family:'DM Mono',monospace;color:var(--acc);font-size:.67rem;}
+.param-table.prv td:first-child{color:var(--prv);}
+.tag{display:inline-block;font-family:'DM Mono',monospace;font-size:.52rem;padding:2px 6px;border-radius:3px;margin-right:4px;}
+.tag.b{background:rgba(59,130,246,.15);color:var(--pub);}
+.tag.y{background:rgba(245,158,11,.15);color:var(--prv);}
+.tag.r{background:rgba(239,68,68,.15);color:var(--dan);}
+.tag.g{background:rgba(16,185,129,.15);color:var(--opt);}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--sur);}
+::-webkit-scrollbar-thumb{background:var(--sur3);border-radius:2px;}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">Optimum <span>Bancaire</span> CES</div>
+    <div class="sub">Courbes d'Indifférence · Contrainte Budgétaire · Stress Tests · Sensibilité</div>
+  </div>
+  <div class="badge">Algérie · Modèle CES Bancaire</div>
+</header>
+
+<div class="app">
+<!-- ══════ SIDEBAR ══════ -->
+<div class="sidebar">
+  <div class="pnl">
+    <div class="ptitle">Mode d'affichage</div>
+    <div class="btabs">
+      <button class="btab ap" id="tab-pub"  onclick="setMode('pub')">Publique</button>
+      <button class="btab"   id="tab-prv"  onclick="setMode('priv')">Privée</button>
+      <button class="btab"   id="tab-both" onclick="setMode('both')">Comparaison</button>
+    </div>
+  </div>
+  <div class="pnl" id="ppub">
+    <div class="ptitle">Banque Publique — Préférences CES</div>
+    <div class="sr"><div class="sl"><span class="sn">α <sub>Performance</sub></span><span class="sv" id="vpa">0.35</span></div>
+      <input type="range" min=".05" max=".90" step=".01" value=".35" oninput="upP('alpha',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">β <sub>Socio-économique</sub></span><span class="sv" id="vpb">0.40</span></div>
+      <input type="range" min=".05" max=".90" step=".01" value=".40" oninput="upP('beta',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">γ <sub>Risque (pénalité)</sub></span><span class="sv" id="vpg">0.25</span></div>
+      <input type="range" min=".05" max=".90" step=".01" value=".25" oninput="upP('gamma',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">ρ <sub>Élasticité substitution</sub></span><span class="sv nv" id="vpr">−0.50</span></div>
+      <input type="range" class="nv" min="-.95" max=".95" step=".05" value="-.50" oninput="upP('rho',this.value)"></div>
+  </div>
+  <div class="pnl" id="pprv" style="display:none">
+    <div class="ptitle">Banque Privée — Préférences CES</div>
+    <div class="sr"><div class="sl"><span class="sn">α <sub>Performance</sub></span><span class="sv pv" id="vva">0.55</span></div>
+      <input type="range" class="pv" min=".05" max=".90" step=".01" value=".55" oninput="upV('alpha',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">β <sub>Socio-économique</sub></span><span class="sv pv" id="vvb">0.20</span></div>
+      <input type="range" class="pv" min=".05" max=".90" step=".01" value=".20" oninput="upV('beta',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">γ <sub>Risque (pénalité)</sub></span><span class="sv pv" id="vvg">0.25</span></div>
+      <input type="range" class="pv" min=".05" max=".90" step=".01" value=".25" oninput="upV('gamma',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">ρ <sub>Élasticité substitution</sub></span><span class="sv nv" id="vvr">−0.20</span></div>
+      <input type="range" class="nv" min="-.95" max=".95" step=".05" value="-.20" oninput="upV('rho',this.value)"></div>
+  </div>
+  <div class="pnl" id="bpub">
+    <div class="ptitle" style="color:var(--pub)">◆ Budget Banque Publique</div>
+    <div class="sr"><div class="sl"><span class="sn">W <sub>Ressources totales</sub></span><span class="sv" id="vWp">2.00</span></div>
+      <input id="rWp" type="range" min=".50" max="8.00" step=".10" value="2.00" oninput="upB('pub','W',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">p<sub>P</sub> <sub>Coût capital</sub></span><span class="sv" id="vpPp">1.00</span></div>
+      <input id="rpPp" type="range" min=".20" max="3.00" step=".05" value="1.00" oninput="upB('pub','pP',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">p<sub>S</sub> <sub>Coût mission sociale</sub></span><span class="sv" id="vpSp">0.80</span></div>
+      <input id="rpSp" type="range" min=".20" max="3.00" step=".05" value="0.80" oninput="upB('pub','pS',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">R* <sub>Plafond réglementaire</sub></span><span class="sv" id="vRsp">0.50</span></div>
+      <input id="rRsp" type="range" min=".05" max="3.00" step=".05" value="0.50" oninput="upB('pub','Rstar',this.value)"></div>
+  </div>
+  <div class="pnl" id="bprv">
+    <div class="ptitle" style="color:var(--prv)">◆ Budget Banque Privée</div>
+    <div class="sr"><div class="sl"><span class="sn">W <sub>Ressources totales</sub></span><span class="sv pv" id="vWv">2.00</span></div>
+      <input id="rWv" type="range" min=".50" max="8.00" step=".10" value="2.00" oninput="upB('priv','W',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">p<sub>P</sub> <sub>Coût capital</sub></span><span class="sv pv" id="vpPv">1.00</span></div>
+      <input id="rpPv" type="range" min=".20" max="3.00" step=".05" value="1.00" oninput="upB('priv','pP',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">p<sub>S</sub> <sub>Coût mission sociale</sub></span><span class="sv pv" id="vpSv">0.80</span></div>
+      <input id="rpSv" type="range" min=".20" max="3.00" step=".05" value="0.80" oninput="upB('priv','pS',this.value)"></div>
+    <div class="sr"><div class="sl"><span class="sn">R* <sub>Plafond réglementaire</sub></span><span class="sv pv" id="vRsv">0.50</span></div>
+      <input id="rRsv" type="range" min=".05" max="3.00" step=".05" value="0.50" oninput="upB('priv','Rstar',this.value)"></div>
+  </div>
+  <!-- Réalité Algérienne -->
+  <div class="pnl">
+    <div class="ptitle">Scénario Réalité Algérienne</div>
+    <button class="sbtn ex" id="btn-algerie" onclick="applyAlgerie(this)" style="width:100%;padding:10px 6px;font-size:.68rem;line-height:1.5">
+      🇩🇿 Calibration Réaliste<br><span style="font-size:.58rem;opacity:.8">Banque Publique vs Banque Privée</span>
+    </button>
+    <div style="font-size:.6rem;color:var(--mut);margin-top:7px;line-height:1.6">
+      W(pub)=4.0 · pP(pub)=2.2 · pS(pub)=1.2<br>
+      W(priv)=0.8 · pP(priv)=0.8 · pS(priv)=0.25
+    </div>
+  </div>
+
+  <div class="pnl">
+    <div class="ptitle">Stress Tests &amp; Scénarios</div>
+    <div class="sgrid">
+      <button class="sbtn cr" onclick="applyStress('crise',this)">🔴 Crise<br>Financière</button>
+      <button class="sbtn cr" onclick="applyStress('liquidite',this)">🟠 Choc<br>Liquidité</button>
+      <button class="sbtn ex" onclick="applyStress('expansion',this)">🟢 Phase<br>Expansion</button>
+      <button class="sbtn ex" onclick="applyStress('recap',this)">🔵 Recapita-<br>lisation</button>
+      <button class="sbtn"   onclick="applyStress('bale',this)">⚪ Bâle IV<br>Durcissement</button>
+      <button class="sbtn"   onclick="applyStress('desinfl',this)">🟡 Choc<br>Désinflation</button>
+    </div>
+    <button class="rbtn" onclick="resetAll()">↺ Réinitialiser tous les paramètres</button>
+  </div>
+
+</div><!-- /sidebar -->
+
+<!-- ══════ MAIN ══════ -->
+<div class="main">
+  <div class="vbar">
+    <button class="vtab on"  id="vtab-2d"     onclick="setView('2d')">2D — P vs S</button>
+    <button class="vtab"     id="vtab-2dpr"   onclick="setView('2dpr')">2D — P vs R</button>
+    <button class="vtab"     id="vtab-tang"   onclick="setView('tang')">Tangence Optimale</button>
+    <button class="vtab"     id="vtab-3d"     onclick="setView('3d')">3D — Surface U</button>
+    <button class="vtab"     id="vtab-sens"   onclick="setView('sens')">Sensibilité</button>
+    <button class="vtab"     id="vtab-subv"   onclick="setView('subv')" style="color:var(--acc2);border-bottom-color:transparent">Subvention Implicite 🇩🇿</button>
+    <button class="vtab"     id="vtab-calib"  onclick="setView('calib')" style="color:var(--opt);border-bottom-color:transparent">Calibration Bilan →DA</button>
+    <button class="vtab"     id="vtab-interp" onclick="setView('interp')">Guide &amp; Interprétation</button>
+  </div>
+  <div class="carea" id="carea"></div>
+  <div class="kstrip" id="kstrip"></div>
+</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+const ST={
+  mode:'pub',view:'2d',stress:null,
+  pub:    {alpha:.35,beta:.40,gamma:.25,rho:-.50},
+  priv:   {alpha:.55,beta:.20,gamma:.25,rho:-.20},
+  budPub: {W:2.00,pP:1.00,pS:.80,Rstar:.50},
+  budPriv:{W:2.00,pP:1.00,pS:.80,Rstar:.50}
+};
+// Backward compat: ST.bud always points to current active bank's budget
+Object.defineProperty(ST,'bud',{get(){return ST.mode==='priv'?ST.budPriv:ST.budPub;},enumerable:false});
+function getBud(m){return m==='priv'?ST.budPriv:ST.budPub;}
+
+// ════════════════════════════════════════════════════════
+// MATH CORE
+// ════════════════════════════════════════════════════════
+function cesU(P,S,R,p){
+  const {alpha,beta,gamma,rho}=p;
+  P=Math.max(P,1e-10);S=Math.max(S,1e-10);R=Math.max(R,1e-10);
+  if(Math.abs(rho)<.005) return Math.pow(P,alpha)*Math.pow(S,beta)*Math.pow(R,-gamma);
+  const v=alpha*Math.pow(P,rho)+beta*Math.pow(S,rho)-gamma*Math.pow(R,rho);
+  return v<=0?0:Math.pow(v,1/rho);
+}
+
+function findOpt(p,b){
+  const {W,pP,pS,Rstar}=b;
+  const Pmax=W/pP;
+  let best=-Infinity,bP=1e-4,bS=1e-4;
+  for(let i=1;i<=600;i++){
+    const P=(i/600)*Pmax;
+    const S=(W-pP*P)/pS;
+    if(S<=0) break;
+    const u=cesU(P,S,Rstar,p);
+    if(u>best){best=u;bP=P;bS=S;}
+  }
+  return {P:bP,S:bS,R:Rstar,U:best};
+}
+
+function solveS(P,R,U,p){
+  const {alpha,beta,gamma,rho}=p;
+  if(Math.abs(rho)<.005){
+    const d=Math.pow(P,alpha)*Math.pow(R,-gamma);
+    return d>0&&U>0?Math.pow(U/d,1/beta):null;
+  }
+  const Ur=Math.pow(Math.max(U,1e-10),rho),Pr=alpha*Math.pow(P,rho),Rr=gamma*Math.pow(R,rho);
+  const Sr=(Ur-Pr+Rr)/beta;
+  return Sr>0?Math.pow(Sr,1/rho):null;
+}
+
+function solveR(P,S,U,p){
+  const {alpha,beta,gamma,rho}=p;
+  if(Math.abs(rho)<.005){
+    const n=Math.pow(P,alpha)*Math.pow(S,beta);
+    return n>0&&U>0?Math.pow(n/U,1/gamma):null;
+  }
+  const Ur=Math.pow(Math.max(U,1e-10),rho),Pr=alpha*Math.pow(P,rho),Sr=beta*Math.pow(S,rho);
+  const Rr=(Pr+Sr-Ur)/gamma;
+  return Rr>0?Math.pow(Rr,1/rho):null;
+}
+
+// ════════════════════════════════════════════════════════
+// CHART INFRA
+// ════════════════════════════════════════════════════════
+let charts={},r3d=null,sc3=null,cam3=null,anim3=null;
+function destroyAll(){
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  charts={};
+  if(anim3){cancelAnimationFrame(anim3);anim3=null;}
+  if(r3d){r3d.dispose();r3d=null;}
+  sc3=null;cam3=null;
+}
+const C={
+  pub:a=>`rgba(59,130,246,${a})`,
+  priv:a=>`rgba(245,158,11,${a})`,
+  opt:a=>`rgba(16,185,129,${a})`,
+  red:a=>`rgba(239,68,68,${a})`,
+  wht:a=>`rgba(255,255,255,${a})`
+};
+
+// ════════════════════════════════════════════════════════
+// SHARED: build indiff datasets for 2D P-S
+// ════════════════════════════════════════════════════════
+function buildPS_datasets(modes,xMax,yMax,tangentOnly=false){
+  const datasets=[];
+  for(const m of modes){
+    const p=ST[m],b=getBud(m);
+    const opt=findOpt(p,b);
+    const Uopt=Math.max(opt.U,1e-10);
+    const R=b.Rstar;
+    const col=C[m];
+
+    if(tangentOnly){
+      // Only the tangent curve U = Uopt
+      const pts=[];
+      for(let i=1;i<=600;i++){
+        const P=(i/600)*xMax;
+        const S=solveS(P,R,Uopt,p);
+        if(S!==null&&isFinite(S)&&S>0&&S<yMax*1.5) pts.push({x:P,y:S});
+      }
+      if(pts.length>1) datasets.push({type:'line',data:pts,borderColor:col(1),borderWidth:2.8,
+        pointRadius:0,tension:0,fill:false,parsing:false,showLine:true,
+        label:`U* ${m==='pub'?'Publique':'Privée'} (tangente)`,borderDash:[]});
+    } else {
+      // Family of 6 curves
+      [.15,.32,.52,.72,.90,1.12].forEach((f,fi)=>{
+        const Ul=Uopt*f;
+        const pts=[];
+        for(let i=1;i<=500;i++){
+          const P=(i/500)*xMax;
+          const S=solveS(P,R,Ul,p);
+          if(S!==null&&isFinite(S)&&S>0&&S<yMax*1.5) pts.push({x:P,y:S});
+        }
+        if(pts.length<2) return;
+        const isT=(fi===4);
+        datasets.push({type:'line',data:pts,borderColor:col(isT?1:.13+fi*.13),
+          borderWidth:isT?2.6:1,pointRadius:0,tension:0,fill:false,parsing:false,showLine:true,
+          label:isT?`U* ${m==='pub'?'Publique':'Privée'}`:null});
+      });
+    }
+
+    // Budget line
+    {
+      const pts=[];
+      for(let i=0;i<=100;i++){
+        const P=(i/100)*(b.W/b.pP);
+        const S=(b.W-b.pP*P)/b.pS;
+        if(S>=0) pts.push({x:P,y:S});
+      }
+      datasets.push({type:'line',data:pts,borderColor:col(.92),borderWidth:2.2,
+        borderDash:[9,5],pointRadius:0,tension:0,fill:false,parsing:false,showLine:true,
+        label:`Budget W (${m==='pub'?'Publique':'Privée'})`});
+    }
+
+    // Optimum star
+    datasets.push({type:'scatter',data:[{x:opt.P,y:opt.S}],
+      backgroundColor:C.opt(1),borderColor:'#fff',borderWidth:2,
+      pointRadius:11,pointStyle:'star',parsing:false,
+      label:`O* ${m==='pub'?'Publique':'Privée'}  P=${opt.P.toFixed(2)}, S=${opt.S.toFixed(2)}`});
+
+    if(tangentOnly){
+      // Draw tangency annotation lines
+      datasets.push({type:'line',data:[{x:0,y:opt.S},{x:opt.P,y:opt.S}],
+        borderColor:C.opt(.45),borderWidth:1,borderDash:[4,4],pointRadius:0,fill:false,parsing:false,showLine:true,label:null});
+      datasets.push({type:'line',data:[{x:opt.P,y:0},{x:opt.P,y:opt.S}],
+        borderColor:C.opt(.45),borderWidth:1,borderDash:[4,4],pointRadius:0,fill:false,parsing:false,showLine:true,label:null});
+    }
+  }
+  return datasets;
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER 2D P-S
+// ════════════════════════════════════════════════════════
+function render2D(){
+  destroyAll();
+  document.getElementById('carea').innerHTML=`
+    <div class="cbox full" style="height:450px">
+      <div class="ctitle">Courbes d'Indifférence CES &amp; Contrainte Budgétaire — Espace (P, S)  |  R=R*<span id="stlbl" class="stlbl"></span></div>
+      <canvas id="ch" style="max-height:375px"></canvas>
+      <div class="legrow" id="leg"></div>
+    </div>`;
+  const modes=ST.mode==='both'?['pub','priv']:[ST.mode];
+  const _b2d=getBud(modes[0]);let xMax=0,yMax=0;modes.forEach(m=>{const _bb=getBud(m);xMax=Math.max(xMax,_bb.W/_bb.pP*1.55);yMax=Math.max(yMax,_bb.W/_bb.pS*1.65);});
+  const ctx=document.getElementById('ch').getContext('2d');
+  charts['2d']=new Chart(ctx,mkChartCfg(buildPS_datasets(modes,xMax,yMax,false),
+    'Performance financière  P','Objectif socio-économique  S',xMax,yMax));
+  buildLeg('leg',modes,true,false);setST('stlbl');renderKPIs();
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER 2D P-R
+// ════════════════════════════════════════════════════════
+function render2DPR(){
+  destroyAll();
+  document.getElementById('carea').innerHTML=`
+    <div class="cbox full" style="height:450px">
+      <div class="ctitle">Courbes d'Indifférence CES — Espace (P, Risque R)  |  S=S*<span id="stlbl" class="stlbl"></span></div>
+      <canvas id="ch" style="max-height:375px"></canvas>
+      <div class="legrow" id="leg"></div>
+    </div>`;
+  const modes=ST.mode==='both'?['pub','priv']:[ST.mode];
+  let xMax=0,yMax=0;modes.forEach(m=>{const _bb=getBud(m);xMax=Math.max(xMax,_bb.W/_bb.pP*1.55);yMax=Math.max(yMax,_bb.Rstar*3.0);});
+  const datasets=[];
+  for(const m of modes){
+    const p=ST[m],b=getBud(m);
+    const opt=findOpt(p,b);
+    const Uopt=Math.max(opt.U,1e-10),Sfix=opt.S;
+    const col=C[m];
+    [.15,.32,.52,.72,.90,1.12].forEach((f,fi)=>{
+      const Ul=Uopt*f,pts=[];
+      for(let i=1;i<=500;i++){
+        const P=(i/500)*xMax;
+        const Rv=solveR(P,Sfix,Ul,p);
+        if(Rv!==null&&isFinite(Rv)&&Rv>0&&Rv<yMax*1.5) pts.push({x:P,y:Rv});
+      }
+      if(pts.length<2) return;
+      const isT=(fi===4);
+      datasets.push({type:'line',data:pts,borderColor:col(isT?1:.13+fi*.13),
+        borderWidth:isT?2.6:1,pointRadius:0,tension:0,fill:false,parsing:false,showLine:true,
+        label:isT?`U* ${m==='pub'?'Publique':'Privée'}`:null});
+    });
+    datasets.push({type:'line',data:[{x:0,y:b.Rstar},{x:xMax,y:b.Rstar}],
+      borderColor:C.red(.88),borderWidth:1.8,borderDash:[7,4],
+      pointRadius:0,fill:false,parsing:false,showLine:true,label:"R* — Plafond BA"});
+    datasets.push({type:'scatter',data:[{x:opt.P,y:opt.R}],
+      backgroundColor:C.opt(1),borderColor:'#fff',borderWidth:2,
+      pointRadius:11,pointStyle:'star',parsing:false,
+      label:`O* ${m==='pub'?'Publique':'Privée'}  P=${opt.P.toFixed(2)}, R=${opt.R.toFixed(2)}`});
+  }
+  const ctx=document.getElementById('ch').getContext('2d');
+  charts['2dpr']=new Chart(ctx,mkChartCfg(datasets,'Performance financière  P','Risque  R',xMax,yMax));
+  buildLeg('leg',modes,false,true);setST('stlbl');renderKPIs();
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER TANGENCY VIEW — single tangent curve + budget
+// ════════════════════════════════════════════════════════
+function renderTang(){
+  destroyAll();
+  const modes=ST.mode==='both'?['pub','priv']:[ST.mode];
+  let xMax=0,yMax=0;modes.forEach(m=>{const _bb=getBud(m);xMax=Math.max(xMax,_bb.W/_bb.pP*1.55);yMax=Math.max(yMax,_bb.W/_bb.pS*1.65);});
+
+  // Build TMS info HTML
+  let tmsHtml='';
+  for(const m of modes){
+    const p=ST[m],b=getBud(m);
+    const opt=findOpt(p,b);
+    const pP=b.pP,pS=b.pS;
+    const slope=(pP/pS).toFixed(3);
+    // TMS at optimum = (∂U/∂P)/(∂U/∂S) ≈ (α/β)·(S*/P*)^(1-ρ) for CES
+    let tms;
+    if(Math.abs(p.rho)<.005){
+      tms=((p.alpha/p.beta)*(opt.S/opt.P)).toFixed(3);
+    } else {
+      tms=((p.alpha/p.beta)*Math.pow(opt.S/opt.P,1-p.rho)).toFixed(3);
+    }
+    tmsHtml+=`<div class="kcard" style="margin-bottom:8px">
+      <div class="klbl" style="color:${m==='pub'?'var(--pub)':'var(--prv)'}">${m==='pub'?'Banque Publique':'Banque Privée'}</div>
+      <div style="font-size:.72rem;color:#94a3b8;line-height:1.8">
+        <b style="color:var(--txt)">O* = (P=${opt.P.toFixed(3)}, S=${opt.S.toFixed(3)})</b><br>
+        TMS (pente courbe) = <span style="color:var(--opt);font-family:'DM Mono',monospace">${tms}</span><br>
+        Pente budgétaire p<sub>P</sub>/p<sub>S</sub> = <span style="color:var(--acc2);font-family:'DM Mono',monospace">${slope}</span><br>
+        Condition KKT : TMS = p<sub>P</sub>/p<sub>S</sub> → <span style="color:${Math.abs(parseFloat(tms)-parseFloat(slope))<0.15?'var(--opt)':'var(--acc2)'}">
+          ${Math.abs(parseFloat(tms)-parseFloat(slope))<0.15?'✓ Vérifié (approx.)':'⚠ Approximation grille'}
+        </span>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('carea').innerHTML=`
+    <div class="cbox" style="flex:2;min-width:340px;height:450px">
+      <div class="ctitle">Point de Tangence Optimal O* — Courbe unique + Contrainte<span id="stlbl" class="stlbl"></span></div>
+      <canvas id="cht" style="max-height:375px"></canvas>
+      <div class="legrow" id="legt"></div>
+    </div>
+    <div class="cbox" style="flex:1;min-width:220px;height:450px;overflow-y:auto">
+      <div class="ctitle">Conditions d'Optimalité KKT</div>
+      <div style="padding:4px 0">${tmsHtml}</div>
+      <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:6px;padding:10px;margin-top:6px">
+        <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:8px">Équation de Lagrange</div>
+        <div style="font-size:.72rem;color:#94a3b8;line-height:1.9">
+          max U(P,S,R)<br>
+          s/c : p<sub>P</sub>·P + p<sub>S</sub>·S = W<br>
+          <span style="color:var(--opt)">ℒ = U(P,S,R*) − λ(p<sub>P</sub>P+p<sub>S</sub>S−W)</span><br><br>
+          C.P.O. :<br>
+          ∂U/∂P = λ·p<sub>P</sub><br>
+          ∂U/∂S = λ·p<sub>S</sub><br>
+          ⟹ <b style="color:var(--txt)">TMS = p<sub>P</sub>/p<sub>S</sub></b>
+        </div>
+      </div>
+    </div>`;
+
+  const ctx=document.getElementById('cht').getContext('2d');
+  charts['tang']=new Chart(ctx,mkChartCfg(
+    buildPS_datasets(modes,xMax,yMax,true),
+    'Performance financière  P','Objectif socio-économique  S',xMax,yMax));
+  buildLeg('legt',modes,true,false);setST('stlbl');renderKPIs();
+}
+
+// Helper: common Chart.js config
+function mkChartCfg(datasets,xLabel,yLabel,xMax,yMax){
+  return{
+    type:'scatter',data:{datasets},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},parsing:false,
+      scales:{
+        x:{type:'linear',title:{display:true,text:xLabel,color:'#94a3b8',font:{family:'DM Mono',size:10}},
+           min:0,max:xMax,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}},
+        y:{type:'linear',title:{display:true,text:yLabel,color:'#94a3b8',font:{family:'DM Mono',size:10}},
+           min:0,max:yMax,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}}
+      },
+      plugins:{legend:{display:false},
+        tooltip:{filter:i=>i.dataset.label!=null,backgroundColor:'rgba(12,18,30,.97)',
+          titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'rgba(100,160,255,.2)',borderWidth:1,
+          callbacks:{label:c=>c.raw?.x!=null?`${c.dataset.label}: (${c.raw.x.toFixed(3)}, ${c.raw.y.toFixed(3)})`:c.dataset.label}}
+      }
+    }
+  };
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER 3D
+// ════════════════════════════════════════════════════════
+function render3D(){
+  destroyAll();
+  document.getElementById('carea').innerHTML=`
+    <div class="cbox full" style="height:505px">
+      <div class="ctitle">Surface d'Utilité U(P,S) à R=R* — Vue 3D (rotation auto)<span id="stlbl3d" class="stlbl"></span></div>
+      <div style="position:relative;height:415px" id="w3">
+        <canvas id="cv3" style="width:100%;height:415px;display:block"></canvas>
+        <canvas id="ov3" style="position:absolute;top:0;left:0;width:100%;height:415px;pointer-events:none"></canvas>
+        <div id="leg3" style="position:absolute;bottom:8px;left:12px;display:flex;gap:11px;flex-wrap:wrap"></div>
+      </div>
+    </div>`;
+  const wrap=document.getElementById('w3');
+  const cv=document.getElementById('cv3'),ov=document.getElementById('ov3');
+  const W3=wrap.clientWidth,H3=415;
+  cv.width=W3;cv.height=H3;ov.width=W3;ov.height=H3;
+  sc3=new THREE.Scene();sc3.background=new THREE.Color(0x0b1120);
+  cam3=new THREE.PerspectiveCamera(42,W3/H3,.01,100);
+  cam3.position.set(2.2,1.5,2.2);cam3.lookAt(.5,.3,.5);
+  r3d=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  r3d.setSize(W3,H3);r3d.setPixelRatio(Math.min(devicePixelRatio,2));
+  sc3.add(new THREE.AmbientLight(0xffffff,.42));
+  const d1=new THREE.DirectionalLight(0x7ab8ff,1.1);d1.position.set(2,3,1);sc3.add(d1);
+  const d2=new THREE.DirectionalLight(0xffcc70,.55);d2.position.set(-1,1,-2);sc3.add(d2);
+  const modes=ST.mode==='both'?['pub','priv']:[ST.mode];
+  // Use max scale across both banks for consistent 3D axes
+  let Psc=0,Ssc=0;
+  modes.forEach(m=>{const _b=getBud(m);Psc=Math.max(Psc,_b.W/_b.pP);Ssc=Math.max(Ssc,_b.W/_b.pS);});
+  const scale=Math.max(Psc,Ssc)||1;
+  // Global Umax across modes for color normalization
+  let gUmax=0;
+  for(const m of modes){const _b=getBud(m);const N=35;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const u=cesU((i/N)*Psc,(j/N)*Ssc,_b.Rstar,ST[m]);if(u>gUmax)gUmax=u;}}
+  gUmax=Math.max(gUmax,1e-8);
+  const allOpts=[];const N3=65;
+  for(const m of modes){
+    const p=ST[m],b=getBud(m),R=b.Rstar;
+    const verts=[],cols=[],idx=[];
+    const bC=new THREE.Color(m==='pub'?0x3b82f6:0xf59e0b);
+    const pC=new THREE.Color(m==='pub'?0x10b981:0xff5566);
+    for(let i=0;i<=N3;i++){for(let j=0;j<=N3;j++){
+      const Pr=(i/N3)*Psc,Sr=(j/N3)*Ssc,U=cesU(Pr,Sr,R,p);
+      verts.push(Pr/scale,(U/gUmax)*.7,Sr/scale);
+      const c=bC.clone().lerp(pC,Math.min(U/gUmax,1));
+      cols.push(c.r,c.g,c.b);
+    }}
+    for(let i=0;i<N3;i++){for(let j=0;j<N3;j++){
+      const a=i*(N3+1)+j,b2=a+1,c2=a+N3+1,d=c2+1;
+      idx.push(a,b2,d,a,d,c2);
+    }}
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    const op=modes.length===2?(m==='pub'?.68:.60):.92;
+    sc3.add(new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,opacity:op,transparent:true,shininess:22})));
+    const pm=Psc/scale,sm=Ssc/scale;
+    const blg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,.002,sm),new THREE.Vector3(pm,.002,0)]);
+    sc3.add(new THREE.Line(blg,new THREE.LineBasicMaterial({color:m==='pub'?0x3b82f6:0xf59e0b,opacity:.85,transparent:true})));
+    const tg=new THREE.BufferGeometry();
+    tg.setAttribute('position',new THREE.Float32BufferAttribute([0,.001,0,pm,.001,0,0,.001,sm],3));
+    tg.setIndex([0,1,2]);tg.computeVertexNormals();
+    sc3.add(new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:m==='pub'?0x3b82f6:0xf59e0b,opacity:.07,transparent:true,side:THREE.DoubleSide})));
+    const opt=findOpt(p,b);allOpts.push({opt,m,p,b});
+    const Uo=cesU(opt.P,opt.S,R,p),xo=opt.P/scale,zo=opt.S/scale,yo=(Uo/gUmax)*.7;
+    const sph=new THREE.Mesh(new THREE.SphereGeometry(.022,16,16),new THREE.MeshBasicMaterial({color:0x10b981}));
+    sph.position.set(xo,yo,zo);sc3.add(sph);
+    const dl=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xo,0,zo),new THREE.Vector3(xo,yo,zo)]);
+    sc3.add(new THREE.Line(dl,new THREE.LineBasicMaterial({color:0x10b981,opacity:.55,transparent:true})));
+  }
+  function axl(f,t,col){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...f),new THREE.Vector3(...t)]);sc3.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:col,opacity:.9,transparent:true})));}
+  const AX=1.18;
+  axl([0,0,0],[AX,0,0],0x60a5fa);axl([0,0,0],[0,.88,0],0x34d399);axl([0,0,0],[0,0,AX],0xfbbf24);
+  for(let t=.2;t<=1.0;t+=.2){axl([t,-.018,0],[t,0,0],0x60a5fa);axl([-.018,0,t],[0,0,t],0xfbbf24);}
+  const grid=new THREE.GridHelper(1.3,13,0x1a2a44,0x141f33);grid.position.set(.5,-.001,.5);sc3.add(grid);
+  const ovCtx=ov.getContext('2d');
+  function proj(x,y,z){const v=new THREE.Vector3(x,y,z).project(cam3);return{x:(v.x+1)/2*W3,y:(-v.y+1)/2*H3};}
+  let ang=0.7;
+  function loop(){
+    anim3=requestAnimationFrame(loop);ang+=.005;
+    cam3.position.x=2.4*Math.cos(ang);cam3.position.z=2.4*Math.sin(ang);cam3.position.y=1.4+.08*Math.sin(ang*.4);
+    cam3.lookAt(.5,.27,.5);r3d.render(sc3,cam3);
+    ovCtx.clearRect(0,0,W3,H3);
+    ovCtx.font='bold 12px "DM Mono",monospace';
+    let pt;
+    pt=proj(AX+.09,0,0);ovCtx.fillStyle='rgba(147,197,253,.97)';ovCtx.fillText('P — Performance',pt.x-10,pt.y-6);
+    pt=proj(0,0,AX+.09);ovCtx.fillStyle='rgba(251,191,36,.97)';ovCtx.fillText('S — Socio-éco',pt.x+5,pt.y+5);
+    pt=proj(0,.92,0);ovCtx.fillStyle='rgba(52,211,153,.97)';ovCtx.fillText('U — Utilité CES',pt.x+5,pt.y);
+    ovCtx.font='9px "DM Mono",monospace';ovCtx.fillStyle='rgba(100,116,139,.85)';
+    for(let t=.2;t<=1.0;t+=.2){
+      pt=proj(t,-.05,0);ovCtx.fillText((t*Psc).toFixed(1),pt.x-7,pt.y+4);
+      pt=proj(-.05,0,t);ovCtx.fillText((t*Ssc).toFixed(1),pt.x-20,pt.y+3);
+    }
+    ovCtx.font='bold 10px "DM Mono",monospace';
+    for(const {opt,m,p,b:bb} of allOpts){
+      const Uo=cesU(opt.P,opt.S,bb.Rstar,p);
+      pt=proj(opt.P/scale,(Uo/gUmax)*.7+.05,opt.S/scale);
+      ovCtx.fillStyle=m==='pub'?'rgba(147,197,253,1)':'rgba(251,191,36,1)';
+      ovCtx.fillText(`O* ${m==='pub'?'Pub.':'Priv.'}`,pt.x+6,pt.y-3);
+    }
+  }
+  loop();
+  document.getElementById('leg3').innerHTML=
+    modes.map(m=>`<div class="legi"><div style="width:11px;height:11px;background:${m==='pub'?'#3b82f6':'#f59e0b'};border-radius:2px;opacity:.85"></div><span>Banque ${m==='pub'?'Publique':'Privée'}</span></div>`).join('')+
+    `<div class="legi"><div style="width:9px;height:9px;background:#10b981;border-radius:50%"></div><span>Optimum O*</span></div>
+     <div class="legi"><div style="width:18px;height:0;border-top:2px dashed rgba(255,255,255,.4)"></div><span>Budget W</span></div>`;
+  setST('stlbl3d');renderKPIs();
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER SENSITIVITY ANALYSIS
+// ════════════════════════════════════════════════════════
+let sensParam='W', sensMode='pub';
+
+function renderSens(){
+  destroyAll();
+  const modeLabel=sensMode==='pub'?'Banque Publique':'Banque Privée';
+  const paramMeta={
+    alpha:{label:'α (Performance)',min:.05,max:.90,step:.01,base:ST[sensMode].alpha},
+    beta: {label:'β (Socio-éco)',  min:.05,max:.90,step:.01,base:ST[sensMode].beta},
+    gamma:{label:'γ (Risque)',     min:.05,max:.90,step:.01,base:ST[sensMode].gamma},
+    rho:  {label:'ρ (Élasticité)',  min:-.90,max:.90,step:.05,base:ST[sensMode].rho},
+    W:    {label:'W (Budget)',      min:.50,max:8.00,step:.10,base:ST.budPub.W},
+    pP:   {label:'pP (Coût capital)',min:.20,max:3.00,step:.05,base:ST.budPub.pP},
+    pS:   {label:'pS (Coût social)', min:.20,max:3.00,step:.05,base:ST.budPub.pS},
+    Rstar:{label:'R* (Plafond)',    min:.05,max:3.00,step:.05,base:ST.budPub.Rstar}
+  };
+  const pm=paramMeta[sensParam];
+
+  // Compute sensitivity: vary param, record P*, S*, U*
+  const N=60;
+  const xVals=[],Pvals=[],Svals=[],Uvals=[];
+  const budParams=['W','pP','pS','Rstar'];
+  const isBudget=budParams.includes(sensParam);
+
+  for(let i=0;i<=N;i++){
+    const v=pm.min+(i/N)*(pm.max-pm.min);
+    xVals.push(v);
+    // Build temporary params
+    const tp=JSON.parse(JSON.stringify(ST[sensMode]));
+    const tb=JSON.parse(JSON.stringify(getBud(sensMode)));
+    if(isBudget) tb[sensParam]=v; else tp[sensParam]=v;
+    const opt=findOpt(tp,tb);
+    Pvals.push(opt.P); Svals.push(opt.S); Uvals.push(opt.U);
+  }
+
+  const mkDs=(vals,col,lbl)=>({
+    type:'line',
+    data:vals.map((v,i)=>({x:xVals[i],y:v})),
+    borderColor:col,borderWidth:2,pointRadius:0,tension:.3,fill:false,parsing:false,showLine:true,label:lbl
+  });
+
+  document.getElementById('carea').innerHTML=`
+    <div class="cbox full" style="min-height:460px">
+      <div class="ctitle">Analyse de Sensibilité — Impact de chaque paramètre sur P*, S*, U*</div>
+      <div class="sens-sel" style="margin-bottom:8px">
+        <span style="font-size:.65rem;color:var(--mut);font-family:'DM Mono',monospace;margin-right:4px">BANQUE:</span>
+        <button class="sens-btn ${sensMode==='pub'?'on':''}" onclick="sensMode='pub';renderSens()">Publique</button>
+        <button class="sens-btn ${sensMode==='priv'?'on':''}" onclick="sensMode='priv';renderSens()">Privée</button>
+        <span style="font-size:.65rem;color:var(--mut);font-family:'DM Mono',monospace;margin:0 4px 0 10px">PARAMÈTRE:</span>
+        ${Object.keys(paramMeta).map(k=>`<button class="sens-btn ${sensParam===k?'on':''}" onclick="sensParam='${k}';renderSens()">${paramMeta[k].label}</button>`).join('')}
+      </div>
+      <div class="sens-grid" style="height:360px">
+        <div style="height:360px"><canvas id="sch1"></canvas></div>
+        <div style="height:360px"><canvas id="sch2"></canvas></div>
+      </div>
+      <div class="legrow" id="sleg" style="margin-top:6px"></div>
+    </div>`;
+
+  // Chart 1: P* and S*
+  const ctx1=document.getElementById('sch1').getContext('2d');
+  charts['s1']=new Chart(ctx1,{
+    type:'scatter',data:{datasets:[
+      mkDs(Pvals,C.pub(1),'P* — Performance optimale'),
+      mkDs(Svals,C.priv(1),'S* — Socio-éco optimal')
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},parsing:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(12,18,30,.97)',titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'rgba(100,160,255,.2)',borderWidth:1,
+        callbacks:{label:c=>`${c.dataset.label}: ${c.raw.y.toFixed(4)}`}}},
+      scales:{
+        x:{type:'linear',title:{display:true,text:`Valeur de ${pm.label}`,color:'#94a3b8',font:{family:'DM Mono',size:10}},
+           grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}},
+        y:{type:'linear',title:{display:true,text:'P* et S* (valeurs optimales)',color:'#94a3b8',font:{family:'DM Mono',size:10}},
+           grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}}
+      }
+    }
+  });
+
+  // Chart 2: U*
+  const ctx2=document.getElementById('sch2').getContext('2d');
+  charts['s2']=new Chart(ctx2,{
+    type:'scatter',data:{datasets:[mkDs(Uvals,C.opt(1),'U* — Utilité maximale')]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},parsing:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(12,18,30,.97)',titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'rgba(100,160,255,.2)',borderWidth:1,
+        callbacks:{label:c=>`U*: ${c.raw.y.toFixed(4)}`}}},
+      scales:{
+        x:{type:'linear',title:{display:true,text:`Valeur de ${pm.label}`,color:'#94a3b8',font:{family:'DM Mono',size:10}},
+           grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}},
+        y:{type:'linear',title:{display:true,text:'U* (Utilité maximale)',color:'#94a3b8',font:{family:'DM Mono',size:10}},
+           grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}}
+      }
+    }
+  });
+
+  document.getElementById('sleg').innerHTML=`
+    <div class="legi"><div style="width:20px;height:2px;background:#3b82f6"></div>P* — Performance opt.</div>
+    <div class="legi"><div style="width:20px;height:2px;background:#f59e0b"></div>S* — Socio-éco opt.</div>
+    <div class="legi"><div style="width:20px;height:2px;background:#10b981"></div>U* — Utilité max.</div>
+    <div class="legi" style="margin-left:auto;color:var(--mut);font-style:italic">
+      ${modeLabel} | Paramètre varié: ${pm.label} | Base: ${pm.base.toFixed(2)} | Plage: [${pm.min}, ${pm.max}]
+    </div>`;
+  renderKPIs();
+}
+
+// ════════════════════════════════════════════════════════
+// RENDER INTERPRETATION TAB
+// ════════════════════════════════════════════════════════
+function renderInterp(){
+  destroyAll();
+  document.getElementById('kstrip').innerHTML='';
+  document.getElementById('carea').innerHTML=`
+  <div class="cbox full" style="min-height:100%">
+  <div style="max-width:920px;margin:0 auto;padding-bottom:30px">
+
+  <!-- SECTION 1: Modèle -->
+  <div class="interp-section">
+    <div class="interp-h1">🏛 Guide Méthodologique — Modèle CES d'Optimum Bancaire</div>
+    <p class="interp-p">Ce modèle formalise la <strong>décision stratégique d'une banque algérienne</strong> comme un programme d'optimisation microéconomique sous contrainte. La banque est traitée comme un <em>agent rationnel</em> maximisant une fonction d'utilité multi-objectifs sous une contrainte de ressources rares.</p>
+    <p class="interp-p">La fonction CES (Constant Elasticity of Substitution) est choisie pour sa capacité à modéliser différents degrés de substituabilité entre objectifs, allant de la complémentarité stricte (Leontief) à la substituabilité parfaite (linéaire), avec la Cobb-Douglas comme cas limite.</p>
+  </div>
+
+  <!-- SECTION 2: Paramètres -->
+  <div class="interp-section">
+    <div class="interp-h1">📐 Signification des Paramètres</div>
+    <div class="interp-h2">Fonction d'utilité CES : U(P,S,R) = [α·P<sup>ρ</sup> + β·S<sup>ρ</sup> − γ·R<sup>ρ</sup>]<sup>1/ρ</sup></div>
+    <table class="param-table">
+      <thead><tr><th>Paramètre</th><th>Signification économique</th><th>Calibration recommandée</th></tr></thead>
+      <tbody>
+        <tr><td>α (Alpha)</td><td>Poids accordé à la <b>performance financière</b> (ROE, NIM, RAROC). Plus α est élevé, plus la banque privilégie la rentabilité.</td><td>B. Publique : 0.30–0.40 | B. Privée : 0.50–0.65</td></tr>
+        <tr><td>β (Beta)</td><td>Poids de la <b>mission socio-économique</b> (financement PME, inclusion financière, emploi). Reflète le mandat de développement.</td><td>B. Publique : 0.35–0.45 | B. Privée : 0.15–0.25</td></tr>
+        <tr><td>γ (Gamma)</td><td>Pénalité pour le <b>risque</b> (NPL, VaR, ratio de solvabilité). Coefficient de sensibilité aux risques dans la fonction objectif.</td><td>0.20–0.30 selon l'appétit pour le risque</td></tr>
+        <tr><td>ρ (Rho)</td><td>Paramètre d'<b>élasticité de substitution</b> σ = 1/(1−ρ). Détermine la courbure des courbes d'indifférence.</td><td>ρ ∈ (−0.7, −0.3) pour banques réelles</td></tr>
+      </tbody>
+    </table>
+    <div class="interp-h2">Contrainte budgétaire : p_P·P + p_S·S = W</div>
+    <table class="param-table">
+      <thead><tr><th>Paramètre</th><th>Signification</th><th>Mesure pratique</th></tr></thead>
+      <tbody>
+        <tr><td>W</td><td>Ressources totales mobilisables (FP + refinancement BA). Détermine la taille de la frontière réalisable.</td><td>Tier 1 + Tier 2 + Capacité résiduelle BA</td></tr>
+        <tr><td>p_P</td><td>Coût marginal de la performance : WACC, exigences Bâle III, coût d'opportunité du capital.</td><td>1/RAROC = FP économiques / Résultat ajusté risque</td></tr>
+        <tr><td>p_S</td><td>Coût marginal de la mission socio-éco : bonifications de taux, surprovisionnement, infrastructure sociale.</td><td>Manque à gagner + surprov. + charges sociales / PNB</td></tr>
+        <tr><td>R*</td><td>Plafond réglementaire de risque fixé par la Banque d'Algérie (Bâle III).</td><td>Ratio solvabilité cible BA (13–15.5%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 3: Logique banques pub vs priv -->
+  <div class="interp-section">
+    <div class="interp-h1">🏦 Logique de Calibration : Banque Publique vs Banque Privée</div>
+    <div class="interp-grid">
+      <div class="interp-card">
+        <h3 class="pub">🔵 Banque Publique Algérienne</h3>
+        <p>La banque publique opère sous <b>mandat de développement explicite</b> de l'actionnaire public. Sa fonction objectif accorde un poids prééminent à β (mission socio-éco).<br><br>
+        <b>α = 0.33</b> : la rentabilité est un objectif contraint, non prioritaire.<br>
+        <b>β = 0.42</b> : obligation de financer l'agriculture, le logement, les PME à taux bonifiés.<br>
+        <b>ρ = −0.55</b> : rigidité forte — la banque ne peut pas compenser une défaillance sociale par des superprofits.<br><br>
+        Résultat : <b>O* décalé vers S</b>, reflétant la primauté du développement. Mais p_P et p_S très élevés réduisent l'utilité atteignable malgré un W important.</p>
+      </div>
+      <div class="interp-card">
+        <h3 class="priv">🟡 Banque Privée</h3>
+        <p>La banque privée répond <b>avant tout à ses actionnaires</b>. Sa fonction objectif maximise la valeur actionnariale sous contraintes réglementaires.<br><br>
+        <b>α = 0.58</b> : priorité au ROE et à la marge nette d'intérêt.<br>
+        <b>β = 0.18</b> : mission sociale minimale (RSE optionnelle uniquement).<br>
+        <b>ρ = −0.20</b> : plus grande flexibilité — substitution facile entre objectifs.<br><br>
+        Résultat : <b>O* décalé vers P</b>. W plus petit mais p_P et p_S très bas → efficience élevée par unité de ressource.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: PARADOXE ALGÉRIEN — clef de voûte -->
+  <div class="interp-section">
+    <div class="interp-h1">🇩🇿 Le Paradoxe Algérien : Pourquoi U*(Privée) > U*(Publique) malgré W(Pub) >> W(Priv) ?</div>
+    <p class="interp-p">C'est l'observation centrale du scénario "Réalité Algérienne". La banque publique dispose de <strong>5 à 10 fois plus de ressources</strong> que la banque privée (W_pub = 4.0 vs W_priv = 0.8 en unités du modèle, soit ~500 Mrds DA vs ~50 Mrds DA). Pourtant son utilité stratégique U* est inférieure. Ce paradoxe s'explique par trois mécanismes :</p>
+
+    <div class="interp-h2 red">Mécanisme 1 — p_P élevé : l'inefficience du capital (2.20 vs 0.80)</div>
+    <p class="interp-p">La banque publique a un RAROC effectif de ~4-5% (contre ~14% pour la banque privée), ce qui signifie qu'il lui faut <b>2.75 fois plus de capital</b> pour produire une unité de performance équivalente. Les causes : stock historique de NPL (~25-30% du portefeuille contre ~8%) et portefeuille de crédits dirigés non rentables. Résultat : P_max = W/p_P = 4.0/2.20 = 1.82 pour la banque publique, contre 0.8/0.80 = 1.0 pour la privée — la frontière de performance est presque identique malgré un W cinq fois plus grand.</p>
+
+    <div class="interp-h2 red">Mécanisme 2 — p_S élevé : le coût non compensé du mandat (1.20 vs 0.25)</div>
+    <p class="interp-p">La banque publique supporte un manque à gagner annuel de ~150 Mrds DA lié aux bonifications de taux (crédits ANSEJ/ANGEM à 0%, agriculture à 2%, logement social à 3%) plus un surcoût de provisionnement sur crédits dirigés. Ce coût est <b>4.8 fois plus élevé</b> que pour la banque privée. Il n'est que partiellement compensé par l'État, créant un déficit structurel de rentabilité. S_max = W/p_S = 4.0/1.20 = 3.33 vs 0.8/0.25 = 3.20 — les plafonds socio-économiques sont similaires malgré le grand écart de coûts !</p>
+
+    <div class="interp-h2 red">Mécanisme 3 — ρ très négatif : la rigidité stratégique (−0.55 vs −0.20)</div>
+    <p class="interp-p">Avec ρ = −0.55 (σ = 0.65), la banque publique ne peut pas facilement compenser un recul de la mission sociale par une hausse de performance, ni l'inverse. Les courbes d'indifférence sont très courbées — la banque perd beaucoup d'utilité dès qu'elle s'écarte de la combinaison optimale. La banque privée (ρ = −0.20, σ = 0.83) est plus adaptable : ses courbes moins courbées lui permettent d'absorber les chocs sans perte majeure d'utilité.</p>
+
+    <div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.25);border-radius:7px;padding:12px;margin-top:10px">
+      <div style="font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dan);margin-bottom:8px">Synthèse — La formule du paradoxe</div>
+      <div style="font-size:.78rem;color:#b0bec5;line-height:2.0">
+        U*(Pub) &lt; U*(Priv) &nbsp;⟺&nbsp; <b style="color:var(--txt)">p_P(Pub) × p_S(Pub) >> p_P(Priv) × p_S(Priv)</b><br>
+        Même si W(Pub) >> W(Priv) : &nbsp; 2.20 × 1.20 = <b style="color:var(--dan)">2.64</b> &nbsp;>>>&nbsp; 0.80 × 0.25 = <b style="color:var(--opt)">0.20</b><br>
+        Le ratio des "coûts composés" est <b style="color:var(--acc2)">13.2 fois</b> défavorable à la banque publique.<br>
+        La grande taille de W est neutralisée par des coûts structurellement prohibitifs.
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: Subvention implicite -->
+  <div class="interp-section">
+    <div class="interp-h1">💡 Le Principe de la Subvention Implicite Optimale</div>
+    <p class="interp-p">La <strong>subvention implicite</strong> est le montant que l'État-actionnaire devrait verser à la banque publique pour que son utilité atteigne celle qu'elle aurait si elle opérait sans les contraintes de son mandat de service public — c'est-à-dire au niveau de U*(Priv).</p>
+    <p class="interp-p">Elle se décompose en trois instruments distincts, de nature et de responsabilité différentes :</p>
+    <div class="interp-grid">
+      <div class="interp-card">
+        <h3 class="ex">① σ_pS — Compensation des bonifications</h3>
+        <p><b>Formule :</b> (p_S_pub − p_S_priv) × S* × PNB<br><br>
+        <b>Nature :</b> Flux <em>récurrent annuel</em>. C'est le manque à gagner sur les taux bonifiés et le surcoût de provisionnement que l'État impose à la banque mais ne compense pas intégralement.<br><br>
+        <b>Responsabilité :</b> L'État doit compenser intégralement ce coût — il est la conséquence directe de décisions politiques (taux administrés, crédits dirigés), pas de la gestion de la banque.<br><br>
+        <b>Ordre de grandeur :</b> ~52-80 Mrds DA/an selon le calibrage.</p>
+      </div>
+      <div class="interp-card">
+        <h3 class="ex">② σ_pP — Assainissement du portefeuille</h3>
+        <p><b>Formule :</b> (p_P_pub − p_P_priv) × P* × PNB<br><br>
+        <b>Nature :</b> Coût <em>structurel</em> lié à l'héritage historique de créances douteuses et d'inefficience opérationnelle. One-shot pour la défaisance NPL + flux annuel résiduel.<br><br>
+        <b>Responsabilité :</b> Partagée entre l'État (qui a imposé des crédits à des entreprises publiques défaillantes) et la banque (qui doit améliorer son efficience opérationnelle).<br><br>
+        <b>Ordre de grandeur :</b> ~50-80 Mrds DA/an (flux) + 400-600 Mrds DA (défaisance one-shot).</p>
+      </div>
+      <div class="interp-card">
+        <h3 style="color:var(--acc)">③ σ_W — Recapitalisation</h3>
+        <p><b>Logique :</b> On cherche le ΔW minimal tel que U*(W_pub + ΔW) ≥ U*(Priv), à coûts p_P et p_S constants.<br><br>
+        <b>Attention :</b> Si p_P et p_S restent élevés, la recapitalisation seule est une <em>politique coûteuse et peu efficiente</em>. Il faut d'abord réduire les coûts structurels (réformes), puis recapitaliser.<br><br>
+        <b>Le graphique de simulation</b> (onglet Subvention) montre exactement à quel ΔW la courbe U*(Pub) croise la cible U*(Priv).<br><br>
+        <b>Ordre de grandeur :</b> 200-400 Mrds DA selon l'état du portefeuille.</p>
+      </div>
+      <div class="interp-card">
+        <h3 style="color:var(--acc2)">④ La politique optimale</h3>
+        <p>La subvention minimale totale combine les trois instruments au moindre coût pour l'État :<br><br>
+        <b>Priorité 1</b> → Compenser σ_pS (droit, simple, récurrent)<br>
+        <b>Priorité 2</b> → Financer la défaisance NPL pour réduire p_P<br>
+        <b>Priorité 3</b> → Recapitaliser σ_W une fois p_P et p_S réduits<br><br>
+        Recapitaliser sans réformer les coûts revient à <em>injecter de l'eau dans un seau percé</em> : W augmente mais les coûts élevés absorbent les ressources sans amélioration durable de U*.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: Calibration bilan -->
+  <div class="interp-section">
+    <div class="interp-h1">🔢 Méthodologie de Calibration à partir du Bilan</div>
+    <table class="param-table">
+      <thead><tr><th>Paramètre</th><th>Formule de calibration</th><th>Données sources</th></tr></thead>
+      <tbody>
+        <tr><td>W modèle</td><td>W_DA / Facteur_échelle<br><small>W_DA = Tier1 + Tier2 + Capacité BA</small></td><td>Bilan — Capitaux propres + refinancement BA</td></tr>
+        <tr><td>p_P modèle</td><td>(FP_éco / |Résultat_ajusté|) × (W_mod / (W_DA/PNB))<br><small>Résultat_ajusté = RésNet + Prov − Coût_risque_normatif</small></td><td>CR: résultat net, provisions | Rapport prudentiel: RWA</td></tr>
+        <tr><td>p_S modèle</td><td>(MangAGagner + SurProv + Infra) × W_mod / W_DA<br><small>MangAGagner = Σ (r_marché − r_bonifié) × Encours</small></td><td>Notes annexes: encours bonifiés, taux pratiqués | BA: taux marché</td></tr>
+        <tr><td>Facteur d'échelle</td><td>W_DA / W_modèle (Mrds DA par unité)</td><td>Calculé automatiquement dans l'onglet Calibration</td></tr>
+        <tr><td>σ_pS en DA</td><td>(p_S_pub − p_S_priv) × S* × PNB_pub</td><td>S* lu dans les KPIs après calibration</td></tr>
+        <tr><td>σ_pP en DA</td><td>(p_P_pub − p_P_priv) × P* × PNB_pub</td><td>P* lu dans les KPIs après calibration</td></tr>
+        <tr><td>σ_W en DA</td><td>ΔW_modèle × Facteur_échelle_pub</td><td>ΔW lu sur le graphique de simulation (onglet Subvention)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 7: Stress tests -->
+  <div class="interp-section">
+    <div class="interp-h1">🔴🟠🟢🔵 Logique des Stress Tests</div>
+    <div class="interp-grid">
+      <div class="interp-card"><h3 class="cr">🔴 Crise Financière</h3>
+        <p>W s'effondre (contraction des ressources), p_P monte (capital plus coûteux), R* se resserre (régulateur prudent). Frontière réalisable contractée. La banque publique renforce β (mission contre-cyclique). O* se déplace vers le bas-gauche : moins de performance ET moins de socio-éco.</p></div>
+      <div class="interp-card"><h3 class="cr">🟠 Choc de Liquidité</h3>
+        <p>Assèchement partiel du refinancement. W diminue modérément, p_P monte, R* se resserre. Impact sur la performance plus que sur la mission sociale. Les banques publiques ont accès aux fenêtres BA, ce qui atténue le choc.</p></div>
+      <div class="interp-card"><h3 class="ex">🟢 Phase d'Expansion</h3>
+        <p>W s'élargit, p_P et p_S diminuent, R* monte. O* se déplace vers le haut-droite : gain simultané sur P et S. Situation de <b>non-arbitrage</b> — pas de trade-off entre performance et mission sociale.</p></div>
+      <div class="interp-card"><h3 class="ex">🔵 Recapitalisation</h3>
+        <p>Injection de capital : W augmente fortement, prix relatifs stables. <b>Translation pure de la droite budgétaire</b> vers l'extérieur. U* augmente. O* se déplace vers une combinaison dominante sur P et S — mais si p_P et p_S restent élevés, le gain est limité.</p></div>
+      <div class="interp-card"><h3>⚪ Durcissement Bâle IV</h3>
+        <p>p_P monte (capital plus cher) et R* baisse (plafond plus bas). Frontière réalisable contractée sur l'axe P. Les banques doivent arbitrer : réduire la performance ou la mission. O* se déplace vers des niveaux contraints.</p></div>
+      <div class="interp-card"><h3>🟡 Choc de Désinflation</h3>
+        <p>Compression des marges d'intermédiation. W réduit modérément, p_P monte. Effet sur P* plus marqué que S*. La banque publique maintient davantage son engagement socio-éco (β élevé) au détriment de la performance.</p></div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: KPIs -->
+  <div class="interp-section">
+    <div class="interp-h1">📊 Lecture des Résultats et Indicateurs Clefs</div>
+    <table class="param-table">
+      <thead><tr><th>Indicateur</th><th>Signification</th><th>Utilisation décisionnelle</th></tr></thead>
+      <tbody>
+        <tr><td>P*</td><td>Performance optimale</td><td>Cible pour le Risk Appetite Statement (RAS). Niveau de performance cohérent avec les ressources et préférences réelles.</td></tr>
+        <tr><td>S*</td><td>Socio-éco optimal</td><td>Engagement socio-économique cible. Comparable aux obligations légales (taux de financement PME, ratios sectoriels BA).</td></tr>
+        <tr><td>U*</td><td>Utilité maximale</td><td>Score synthétique de santé stratégique. Permet de comparer des scénarios : U* en crise vs U* en expansion. La différence mesure le coût du choc.</td></tr>
+        <tr><td>σ (élasticité)</td><td>= 1/(1−ρ)</td><td>Mesure la flexibilité stratégique. σ faible = rigidité (banque publique). σ élevé = adaptabilité (banque privée).</td></tr>
+        <tr><td>TMS</td><td>Taux marginal de substitution = pente courbe d'indifférence à O*</td><td>À l'équilibre : TMS = p_P/p_S. Révèle le coût d'opportunité implicite entre performance et mission sociale.</td></tr>
+        <tr><td>ΔU</td><td>Déficit d'utilité = U*(Priv) − U*(Pub)</td><td>Mesure formelle du coût du mandat de service public. Sert de base au calcul de la subvention implicite optimale.</td></tr>
+        <tr><td>σ_W, σ_pS, σ_pP</td><td>Composantes de la subvention implicite</td><td>Instruments de politique publique distincts : recapitalisation (σ_W), compensation bonifications (σ_pS), assainissement NPL (σ_pP).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 9: RAS -->
+  <div class="interp-section">
+    <div class="interp-h1">🔗 Lien avec le Risk Appetite Statement (RAS)</div>
+    <p class="interp-p">L'optimum O* = (P*, S*, R*) <strong>est l'expression formelle du Risk Appetite Statement</strong> de la banque. Le RAS ne doit pas être un document normatif arbitraire : il est la solution du programme d'optimisation ci-dessus, révélant les préférences implicites de la banque sous contraintes réelles.</p>
+    <p class="interp-p">En pratique : les KRI (Key Risk Indicators) cibles du RAS sont calés sur P*, S* et R*. La révision annuelle du RAS correspond à une mise à jour des paramètres (W, p_P, p_S, R*) suite aux évolutions macroéconomiques et réglementaires — ce que les stress tests simulent ici dynamiquement.</p>
+    <p class="interp-p">L'analyse de sensibilité permet d'identifier les <strong>paramètres les plus critiques</strong> : si U* est très sensible à W mais peu à p_S, il faut prioriser le monitoring des ressources globales plutôt que du coût de la mission sociale. Pour les banques publiques algériennes, la sensibilité à p_P (NPL) est généralement la plus forte.</p>
+  </div>
+
+  </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════
+// LEGEND & STRESS LABEL
+// ════════════════════════════════════════════════════════
+function buildLeg(id,modes,showBudget,showRstar){
+  const el=document.getElementById(id);if(!el)return;
+  let h='';
+  for(const m of modes) h+=`<div class="legi"><div style="width:20px;height:2px;background:${m==='pub'?'#3b82f6':'#f59e0b'}"></div>Courbes indif. ${m==='pub'?'Publique':'Privée'}</div>`;
+  if(showBudget) h+=`<div class="legi"><div style="width:20px;height:0;border-top:2.5px dashed rgba(200,200,200,.55)"></div>Contrainte budgétaire</div>`;
+  if(showRstar)  h+=`<div class="legi"><div style="width:20px;height:0;border-top:2px dashed rgba(239,68,68,.8)"></div>R* plafond BA</div>`;
+  h+=`<div class="legi"><div style="width:9px;height:9px;background:#10b981;border-radius:50%"></div>Optimum O*</div>`;
+  el.innerHTML=h;
+}
+function setST(id){
+  const el=document.getElementById(id);if(!el)return;
+  const M={crise:{t:'CRISE FINANCIÈRE',c:'cr'},liquidite:{t:'CHOC LIQUIDITÉ',c:'cr'},expansion:{t:'EXPANSION',c:'ex'},recap:{t:'RECAPITALISATION',c:'ex'},bale:{t:'BÂLE IV',c:''},desinfl:{t:'DÉSINFLATION',c:''}};
+  if(ST.stress&&M[ST.stress]){el.textContent=M[ST.stress].t;el.className=`stlbl on ${M[ST.stress].c}`;}
+  else el.className='stlbl';
+}
+
+// ════════════════════════════════════════════════════════
+// KPIs
+// ════════════════════════════════════════════════════════
+function renderKPIs(){
+  const strip=document.getElementById('kstrip');
+  if(ST.view==='interp'||ST.view==='subv'||ST.view==='calib'){strip.innerHTML='';return;}
+  const modes=ST.mode==='both'?['pub','priv']:[ST.mode];
+  let h='';
+  for(const m of modes){
+    const o=findOpt(ST[m],getBud(m));
+    const sig=Math.abs(ST[m].rho)<.005?'∞':(1/(1-ST[m].rho)).toFixed(2);
+    const lbl=m==='pub'?'B. Pub.':'B. Priv.';
+    h+=`<div class="kcard"><div class="klbl">${lbl} P*</div><div class="kval ${m}">${o.P.toFixed(3)}</div><div class="ksub">Performance</div></div>
+        <div class="kcard"><div class="klbl">${lbl} S*</div><div class="kval ${m}">${o.S.toFixed(3)}</div><div class="ksub">Socio-éco</div></div>
+        <div class="kcard"><div class="klbl">${lbl} U*</div><div class="kval opt">${o.U.toFixed(3)}</div><div class="ksub">Utilité</div></div>
+        <div class="kcard"><div class="klbl">${lbl} σ</div><div class="kval" style="font-size:.85rem">${sig}</div><div class="ksub">Élasticité</div></div>`;
+  }
+  const b=ST.budPub;// show pub budget in KPI footer
+  h+=`<div class="kcard"><div class="klbl">W</div><div class="kval" style="font-size:.85rem">${b.W.toFixed(2)}</div><div class="ksub">Budget</div></div>
+      <div class="kcard"><div class="klbl">R* BA</div><div class="kval" style="color:var(--dan);font-size:.85rem">${b.Rstar.toFixed(2)}</div><div class="ksub">Plafond</div></div>`;
+  strip.innerHTML=h;
+}
+
+// ════════════════════════════════════════════════════════
+// CONTROLS
+// ════════════════════════════════════════════════════════
+function fmtRho(v){return v<0?'−'+Math.abs(parseFloat(v)).toFixed(2):parseFloat(v).toFixed(2);}
+function upP(k,v){ST.pub[k]=parseFloat(v);const ids={alpha:'vpa',beta:'vpb',gamma:'vpg',rho:'vpr'};document.getElementById(ids[k]).textContent=k==='rho'?fmtRho(v):parseFloat(v).toFixed(2);rerender();}
+function upV(k,v){ST.priv[k]=parseFloat(v);const ids={alpha:'vva',beta:'vvb',gamma:'vvg',rho:'vvr'};document.getElementById(ids[k]).textContent=k==='rho'?fmtRho(v):parseFloat(v).toFixed(2);rerender();}
+function upB(bank,k,v){
+  const bud=bank==='priv'?ST.budPriv:ST.budPub;
+  bud[k]=parseFloat(v);
+  const ids=bank==='priv'
+    ?{W:'vWv',pP:'vpPv',pS:'vpSv',Rstar:'vRsv'}
+    :{W:'vWp',pP:'vpPp',pS:'vpSp',Rstar:'vRsp'};
+  document.getElementById(ids[k]).textContent=parseFloat(v).toFixed(2);
+  rerender();
+}
+
+function setMode(m){
+  ST.mode=m;
+  document.getElementById('tab-pub').className='btab'+(m==='pub'?' ap':'');
+  document.getElementById('tab-prv').className='btab'+(m==='priv'?' av':'');
+  document.getElementById('tab-both').className='btab'+(m==='both'?' ab':'');
+  document.getElementById('ppub').style.display=(m==='pub'||m==='both')?'':'none';
+  document.getElementById('pprv').style.display=(m==='priv'||m==='both')?'':'none';
+  document.getElementById('bpub').style.display=(m==='pub'||m==='both')?'':'none';
+  document.getElementById('bprv').style.display=(m==='priv'||m==='both')?'':'none';
+  rerender();
+}
+function setView(v){
+  ST.view=v;
+  ['2d','2dpr','tang','3d','sens','subv','calib','interp'].forEach(x=>{
+    const el=document.getElementById(`vtab-${x}`);if(!el)return;
+    el.className='vtab'+(v===x?' on':'');
+    if(x==='subv'&&v!=='subv') el.style.color='var(--acc2)';
+    else if(x==='subv'&&v==='subv'){el.style.color='';el.style.borderBottomColor='var(--acc)';}
+    if(x==='calib'&&v!=='calib') el.style.color='var(--opt)';
+    else if(x==='calib'&&v==='calib'){el.style.color='';el.style.borderBottomColor='var(--acc)';}
+  });
+  rerender();
+}
+function rerender(){
+  if(ST.view==='2d')         render2D();
+  else if(ST.view==='2dpr')  render2DPR();
+  else if(ST.view==='tang')  renderTang();
+  else if(ST.view==='3d')    render3D();
+  else if(ST.view==='sens')  renderSens();
+  else if(ST.view==='subv')  renderSubv();
+  else if(ST.view==='calib') renderCalib();
+  else                        renderInterp();
+}
+
+// ════════════════════════════════════════════════════════
+// STRESS TESTS
+// ════════════════════════════════════════════════════════
+const SCEN={
+  crise:    {budPub:{W:.90,pP:2.20,pS:.80,Rstar:.20},budPriv:{W:.30,pP:1.20,pS:.20,Rstar:.25},pub:{alpha:.25,beta:.50,gamma:.25,rho:-.70},priv:{alpha:.65,beta:.10,gamma:.25,rho:-.10}},
+  liquidite:{budPub:{W:1.10,pP:1.80,pS:.90,Rstar:.25},budPriv:{W:.50,pP:1.00,pS:.22,Rstar:.30},pub:{alpha:.28,beta:.47,gamma:.25,rho:-.60},priv:{alpha:.60,beta:.15,gamma:.25,rho:-.15}},
+  expansion:{budPub:{W:4.00,pP:.70,pS:.55,Rstar:.90},budPriv:{W:1.20,pP:.60,pS:.18,Rstar:.95},pub:{alpha:.38,beta:.40,gamma:.22,rho:-.40},priv:{alpha:.58,beta:.22,gamma:.20,rho:-.18}},
+  recap:    {budPub:{W:5.00,pP:.65,pS:.50,Rstar:1.10},budPriv:{W:1.40,pP:.55,pS:.18,Rstar:1.15},pub:{alpha:.36,beta:.42,gamma:.22,rho:-.42},priv:{alpha:.56,beta:.24,gamma:.20,rho:-.20}},
+  bale:     {budPub:{W:2.00,pP:1.30,pS:.80,Rstar:.30},budPriv:{W:.80,pP:.90,pS:.25,Rstar:.35},pub:{alpha:.32,beta:.42,gamma:.26,rho:-.55},priv:{alpha:.54,beta:.18,gamma:.28,rho:-.22}},
+  desinfl:  {budPub:{W:1.60,pP:1.10,pS:.85,Rstar:.45},budPriv:{W:.70,pP:.85,pS:.24,Rstar:.48},pub:{alpha:.34,beta:.42,gamma:.24,rho:-.50},priv:{alpha:.56,beta:.20,gamma:.24,rho:-.20}}
+};
+let activeBtn=null;
+function applyStress(key,btn){
+  if(ST.stress===key){resetAll();return;}
+  if(activeBtn)activeBtn.classList.remove('on');
+  activeBtn=btn;btn.classList.add('on');
+  ST.stress=key;
+  const s=SCEN[key];
+  Object.assign(ST.budPub,s.budPub);
+  Object.assign(ST.budPriv,s.budPriv);
+  Object.assign(ST.pub,s.pub);
+  Object.assign(ST.priv,s.priv);
+  syncSliders();rerender();
+}
+function syncSliders(){
+  // Sync pub budget sliders
+  [['W','vWp','rWp'],['pP','vpPp','rpPp'],['pS','vpSp','rpSp'],['Rstar','vRsp','rRsp']].forEach(([k,vid,rid])=>{
+    const r=document.getElementById(rid);if(r)r.value=ST.budPub[k];
+    const v=document.getElementById(vid);if(v)v.textContent=ST.budPub[k].toFixed(2);
+  });
+  // Sync priv budget sliders
+  [['W','vWv','rWv'],['pP','vpPv','rpPv'],['pS','vpSv','rpSv'],['Rstar','vRsv','rRsv']].forEach(([k,vid,rid])=>{
+    const r=document.getElementById(rid);if(r)r.value=ST.budPriv[k];
+    const v=document.getElementById(vid);if(v)v.textContent=ST.budPriv[k].toFixed(2);
+  });
+  // Sync preference sliders
+  ['pub','priv'].forEach(m=>{
+    const p=ST[m];
+    const inputs=document.querySelectorAll(`#p${m==='pub'?'pub':'prv'} input[type=range]`);
+    const keys=['alpha','beta','gamma','rho'];
+    const vids=m==='pub'?{alpha:'vpa',beta:'vpb',gamma:'vpg',rho:'vpr'}:{alpha:'vva',beta:'vvb',gamma:'vvg',rho:'vvr'};
+    keys.forEach((k,i)=>{if(inputs[i]){inputs[i].value=p[k];document.getElementById(vids[k]).textContent=k==='rho'?fmtRho(p[k]):p[k].toFixed(2);}});
+  });
+}
+// ════════════════════════════════════════════════════════
+// SCÉNARIO RÉALITÉ ALGÉRIENNE
+// ════════════════════════════════════════════════════════
+const ALGERIE = {
+  pub:  {alpha:.33, beta:.42, gamma:.25, rho:-.55},
+  priv: {alpha:.58, beta:.18, gamma:.24, rho:-.20},
+  bud:  {W:4.00,   pP:2.20,  pS:1.20,  Rstar:.50},
+  budPriv: {W:0.80, pP:0.80, pS:0.25,  Rstar:.60}
+};
+
+let algerieActive=false;
+function applyAlgerie(btn){
+  if(algerieActive){resetAll();return;}
+  algerieActive=true;
+  btn.classList.add('on');
+  Object.assign(ST.pub,    ALGERIE.pub);
+  Object.assign(ST.priv,   ALGERIE.priv);
+  Object.assign(ST.budPub,  ALGERIE.bud);
+  Object.assign(ST.budPriv, ALGERIE.budPriv);
+  ST.mode='both';
+  setMode('both');
+  syncSliders();
+  setView('subv');
+}
+
+// ════════════════════════════════════════════════════════
+// SUBVENTION IMPLICITE — module complet
+// ════════════════════════════════════════════════════════
+function computeSubvention(){
+  // Each bank uses its own budget parameters
+  const bPub  = {W:ALGERIE.bud.W,   pP:ALGERIE.bud.pP,  pS:ALGERIE.bud.pS,  Rstar:ALGERIE.bud.Rstar};
+  const bPriv = {W:ALGERIE.budPriv.W,pP:ALGERIE.budPriv.pP,pS:ALGERIE.budPriv.pS,Rstar:ALGERIE.budPriv.Rstar};
+
+  const pPub  = ST.pub;
+  const pPriv = ST.priv;
+
+  // Baseline utilities
+  const optPub  = findOpt(pPub,  bPub);
+  const optPriv = findOpt(pPriv, bPriv);
+  const Upub  = optPub.U;
+  const Upriv = optPriv.U;
+  const deltaU = Upriv - Upub;
+
+  // ── Decomposition of ΔU into 3 contributions ──
+
+  // 1. Effet W : what would Upub be if it had same W as priv (normalised)?
+  //    We give pub bank the priv W but keep pub's pP,pS,Rstar proportional
+  const wRatio = bPriv.W / bPub.W; // ~0.2 — priv is smaller
+  // Counterfactual: pub with priv-level W efficiency (same W/pP, W/pS ratio as priv)
+  const bPub_effW = {W: bPub.W, pP: bPub.pP*wRatio/wRatio, pS: bPub.pS, Rstar: bPub.Rstar}; // unchanged
+  // Instead: effect of reducing pP from pub level to priv level (holding W,pS,R fixed)
+  const bPub_pP   = {W:bPub.W, pP:bPriv.pP, pS:bPub.pS,  Rstar:bPub.Rstar};
+  const bPub_pS   = {W:bPub.W, pP:bPub.pP,  pS:bPriv.pS, Rstar:bPub.Rstar};
+  const bPub_W    = {W:bPub.W*(bPriv.W/bPriv.W)*1, pP:bPub.pP/2.0, pS:bPub.pS/2.0, Rstar:bPub.Rstar}; // efficiency doubling
+
+  // Simpler clean decomposition: vary one parameter at a time
+  // Effect pP: fix pub at priv pP
+  const U_pPfix  = findOpt(pPub, bPub_pP).U;
+  const dU_pP    = U_pPfix - Upub;
+
+  // Effect pS: fix pub at priv pS
+  const U_pSfix  = findOpt(pPub, bPub_pS).U;
+  const dU_pS    = U_pSfix - Upub;
+
+  // Effect residual (interactions + preferences + W scale)
+  const dU_res   = deltaU - dU_pP - dU_pS;
+
+  // ── Subvention calculations ──
+  // σ_pS : compensation bonifications = (pS_pub - pS_priv) × S* × scaling
+  const sS = (bPub.pS - bPriv.pS) * optPub.S;
+
+  // σ_pP : NPL cleanup cost = (pP_pub - pP_priv) × P* × scaling
+  const sP = (bPub.pP - bPriv.pP) * optPub.P;
+
+  // σ_W  : recapitalisation to match efficiency
+  // Find ΔW needed so U*(pub with W+ΔW) = U*(priv)
+  let sigmaW=0;
+  for(let dw=0;dw<=10;dw+=0.02){
+    const bTest={...bPub, W:bPub.W+dw};
+    if(findOpt(pPub,bTest).U>=Upriv){sigmaW=dw;break;}
+  }
+
+  // Total subvention (minimum combination)
+  const sigmaTotal = sS + sP;
+
+  return {
+    Upub, Upriv, deltaU,
+    dU_pP, dU_pS, dU_res,
+    sS, sP, sigmaW, sigmaTotal,
+    optPub, optPriv, bPub, bPriv,
+    pPub, pPriv
+  };
+}
+
+function renderSubv(){
+  destroyAll();
+  document.getElementById('kstrip').innerHTML='';
+
+  const sv = computeSubvention();
+  const {Upub,Upriv,deltaU,dU_pP,dU_pS,dU_res,sS,sP,sigmaW,sigmaTotal,optPub,optPriv,bPub,bPriv} = sv;
+
+  const pct = v => deltaU!==0?(v/Math.abs(deltaU)*100).toFixed(1):'0';
+  const fmt = v => v>=0?'+'+v.toFixed(3):v.toFixed(3);
+  const sign = v => v>=0?'var(--opt)':'var(--dan)';
+
+  // Build waterfall data for decomposition chart
+  // Bar chart: [Upub baseline, +dU_pP, +dU_pS, +dU_res, =Upriv]
+  const wfLabels  = ['U*(Pub base)', 'Δ Coût pP', 'Δ Coût pS', 'Δ Résiduel', 'U*(Priv)'];
+  const wfVals    = [Upub, dU_pP, dU_pS, dU_res, Upriv];
+  const wfColors  = [
+    'rgba(59,130,246,0.85)',
+    dU_pP>=0?'rgba(16,185,129,0.85)':'rgba(239,68,68,0.85)',
+    dU_pS>=0?'rgba(16,185,129,0.85)':'rgba(239,68,68,0.85)',
+    dU_res>=0?'rgba(16,185,129,0.75)':'rgba(239,68,68,0.75)',
+    'rgba(245,158,11,0.85)'
+  ];
+
+  // Radar data for comparing pub vs priv on 5 dimensions
+  const radarLbls=['P*','S*','U*','σ (Elastic.)','Efficience W'];
+  const effPub = Upub / bPub.W;
+  const effPriv= Upriv/ bPriv.W;
+  const sigPub = Math.abs(sv.pPub.rho)<.005?1:(1/(1-sv.pPub.rho));
+  const sigPriv= Math.abs(sv.pPriv.rho)<.005?1:(1/(1-sv.pPriv.rho));
+  // Normalize to 0-1 for radar
+  const norm=(a,b)=>{const mx=Math.max(a,b)||1;return[a/mx,b/mx];};
+  const [rP_pub,rP_prv]=norm(optPub.P,optPriv.P);
+  const [rS_pub,rS_prv]=norm(optPub.S,optPriv.S);
+  const [rU_pub,rU_prv]=norm(Upub,Upriv);
+  const [rs_pub,rs_prv]=norm(sigPub,sigPriv);
+  const [re_pub,re_prv]=norm(effPub,effPriv);
+
+  document.getElementById('carea').innerHTML=`
+  <div class="cbox full" style="min-height:auto">
+    <div class="ctitle">🇩🇿 Subvention Implicite Optimale — Calibration Réalité Algérienne (Banque Publique vs Banque Privée)</div>
+
+    <!-- KPI row -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px">
+      <div class="kcard"><div class="klbl">U* Banque Publique</div><div class="kval pub">${Upub.toFixed(4)}</div><div class="ksub">Banque Publique type</div></div>
+      <div class="kcard"><div class="klbl">U* Banque Privée</div><div class="kval priv">${Upriv.toFixed(4)}</div><div class="ksub">Banque Privée type</div></div>
+      <div class="kcard"><div class="klbl">Déficit ΔU</div><div class="kval" style="color:var(--dan)">${deltaU.toFixed(4)}</div><div class="ksub">U*(Priv) − U*(Pub)</div></div>
+      <div class="kcard"><div class="klbl">σ Compensation pS</div><div class="kval opt">${sS.toFixed(4)}</div><div class="ksub">Bonifications non compensées</div></div>
+      <div class="kcard"><div class="klbl">σ Assainissement pP</div><div class="kval opt">${sP.toFixed(4)}</div><div class="ksub">Coût défaisance NPL</div></div>
+      <div class="kcard"><div class="klbl">σ Recapitalisation W</div><div class="kval opt">${sigmaW.toFixed(2)}</div><div class="ksub">ΔW pour U*pub = U*priv</div></div>
+    </div>
+
+    <!-- Charts row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+      <div>
+        <div class="ctitle">Décomposition de ΔU — Cascade des contributions</div>
+        <div style="height:260px"><canvas id="ch-wf"></canvas></div>
+      </div>
+      <div>
+        <div class="ctitle">Comparaison multidimensionnelle Pub vs Priv</div>
+        <div style="height:260px"><canvas id="ch-rad"></canvas></div>
+      </div>
+      <div>
+        <div class="ctitle">Simulation subvention — Impact de σ_W sur U*(Pub)</div>
+        <div style="height:260px"><canvas id="ch-sim"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Interpretation -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px">
+        <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:8px">Décomposition du déficit ΔU = ${deltaU.toFixed(4)}</div>
+        <div style="font-size:.72rem;color:#94a3b8;line-height:2.0">
+          <span style="color:${sign(dU_pP)}">● Effet coût capital (pP) : ${fmt(dU_pP)} &nbsp;(${pct(dU_pP)}%)</span><br>
+          <span style="color:${sign(dU_pS)}">● Effet coût mission (pS) : ${fmt(dU_pS)} &nbsp;(${pct(dU_pS)}%)</span><br>
+          <span style="color:${sign(dU_res)}">● Effet résiduel (préf.+W) : ${fmt(dU_res)} &nbsp;(${pct(dU_res)}%)</span><br>
+          <hr style="border-color:var(--bdr);margin:6px 0">
+          <span style="color:var(--dan)">▶ Déficit total ΔU : ${deltaU.toFixed(4)}</span>
+        </div>
+      </div>
+      <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px">
+        <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);margin-bottom:8px">Instruments de politique publique requis</div>
+        <div style="font-size:.72rem;color:#94a3b8;line-height:2.0">
+          <span style="color:var(--opt)">① Recapitalisation ΔW = ${sigmaW.toFixed(2)}</span><br>
+          <span style="font-size:.65rem">&nbsp;&nbsp;→ Injection FP / accès refinancement BA élargi</span><br>
+          <span style="color:var(--opt)">② Compensation bonifications σ_pS = ${sS.toFixed(4)}</span><br>
+          <span style="font-size:.65rem">&nbsp;&nbsp;→ Subvention étatique sur crédits bonifiés PME/agri</span><br>
+          <span style="color:var(--opt)">③ Assainissement portefeuille σ_pP = ${sP.toFixed(4)}</span><br>
+          <span style="font-size:.65rem">&nbsp;&nbsp;→ Défaisance NPL historiques (fonds de garantie)</span><br>
+          <hr style="border-color:var(--bdr);margin:6px 0">
+          <span style="color:var(--acc2)">▶ Subvention totale minimale : ${sigmaTotal.toFixed(4)}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Param comparison table -->
+    <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px">
+      <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:8px">Paramètres comparés — Calibration Réalité Algérienne</div>
+      <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:.7rem">
+        <thead><tr style="border-bottom:1px solid var(--bdr)">
+          <th style="text-align:left;padding:5px 8px;color:var(--mut);font-family:'DM Mono',monospace;font-size:.52rem">Paramètre</th>
+          <th style="text-align:center;padding:5px 8px;color:var(--pub)">Banque Publique</th>
+          <th style="text-align:center;padding:5px 8px;color:var(--prv)">Banque Privée</th>
+          <th style="text-align:center;padding:5px 8px;color:var(--mut)">Ratio</th>
+          <th style="text-align:left;padding:5px 8px;color:var(--mut)">Interprétation</th>
+        </tr></thead>
+        <tbody>
+          ${[
+            ['W (Ressources)','4.00','0.80','5.0×','FP publiques + refinancement BA massif vs capital privé limité'],
+            ['pP (Coût capital)','2.20','0.80','2.75×','RAROC ~4% vs ~14% — inefficience NPL, surcoût opérationnel'],
+            ['pS (Coût mission)','1.20','0.25','4.8×','Bonifications + provisions crédits dirigés vs quasi-nul'],
+            ['R* (Plafond BA)','0.50','0.60','—','Même cadre BA — légèrement plus souple pour privée'],
+            ['α (Poids Perf.)','0.33','0.58','—','Banque pub priorise mission — privée priorise rentabilité'],
+            ['β (Poids Social)','0.42','0.18','—','Mandat de développement fort vs mission sociale minimale'],
+            ['γ (Poids Risque)','0.25','0.24','—','Sensibilité au risque similaire dans les deux cas'],
+            ['ρ (Élasticité)','−0.55','−0.20','—','Pub très rigide (complémentarité) — Priv plus flexible'],
+            ['P*',''+optPub.P.toFixed(3),''+optPriv.P.toFixed(3),'—','Performance optimale atteinte'],
+            ['S*',''+optPub.S.toFixed(3),''+optPriv.S.toFixed(3),'—','Objectif socio-éco optimal'],
+            ['U*',''+Upub.toFixed(4),''+Upriv.toFixed(4),'—','Utilité maximale — déficit = '+deltaU.toFixed(4)],
+          ].map(([p,vp,vv,r,i])=>`<tr style="border-bottom:1px solid rgba(100,160,255,0.05)">
+            <td style="padding:5px 8px;font-family:'DM Mono',monospace;color:var(--acc);font-size:.65rem">${p}</td>
+            <td style="text-align:center;padding:5px 8px;color:var(--pub)">${vp}</td>
+            <td style="text-align:center;padding:5px 8px;color:var(--prv)">${vv}</td>
+            <td style="text-align:center;padding:5px 8px;color:var(--acc2)">${r}</td>
+            <td style="padding:5px 8px;color:#94a3b8">${i}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>`;
+
+  // ── Chart 1: Waterfall / Cascade ──
+  const ctx1=document.getElementById('ch-wf').getContext('2d');
+  charts['wf']=new Chart(ctx1,{
+    type:'bar',
+    data:{
+      labels:wfLabels,
+      datasets:[{
+        data:wfVals,
+        backgroundColor:wfColors,
+        borderColor:wfColors.map(c=>c.replace('0.85','1').replace('0.75','1')),
+        borderWidth:1.5,
+        borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      plugins:{legend:{display:false},
+        tooltip:{backgroundColor:'rgba(12,18,30,.97)',titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'rgba(100,160,255,.2)',borderWidth:1,
+          callbacks:{label:c=>`${c.raw>=0?'+':''}${c.raw.toFixed(4)}`}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:8}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:8}},
+          title:{display:true,text:'Utilité U',color:'#94a3b8',font:{family:'DM Mono',size:9}}}
+      }
+    }
+  });
+
+  // ── Chart 2: Radar ──
+  const ctx2=document.getElementById('ch-rad').getContext('2d');
+  charts['rad']=new Chart(ctx2,{
+    type:'radar',
+    data:{
+      labels:radarLbls,
+      datasets:[
+        {label:'Banque Publique',data:[rP_pub,rS_pub,rU_pub,rs_pub,re_pub],
+         borderColor:'rgba(59,130,246,0.9)',backgroundColor:'rgba(59,130,246,0.12)',
+         borderWidth:2,pointRadius:4,pointBackgroundColor:'rgba(59,130,246,1)'},
+        {label:'Banque Privée',data:[rP_prv,rS_prv,rU_prv,rs_prv,re_prv],
+         borderColor:'rgba(245,158,11,0.9)',backgroundColor:'rgba(245,158,11,0.12)',
+         borderWidth:2,pointRadius:4,pointBackgroundColor:'rgba(245,158,11,1)'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      plugins:{legend:{display:true,position:'bottom',labels:{color:'#94a3b8',font:{size:9,family:'DM Mono'},boxWidth:10,padding:8}}},
+      scales:{r:{
+        grid:{color:'rgba(255,255,255,0.08)'},
+        angleLines:{color:'rgba(255,255,255,0.08)'},
+        pointLabels:{color:'#94a3b8',font:{size:9,family:'DM Mono'}},
+        ticks:{display:false},min:0,max:1
+      }}
+    }
+  });
+
+  // ── Chart 3: Simulation σ_W — sweep ΔW from 0 to 3 ──
+  const ctx3=document.getElementById('ch-sim').getContext('2d');
+  const bPubBase={W:bPub.W,pP:bPub.pP,pS:bPub.pS,Rstar:bPub.Rstar};
+  const simPts=[], targLine=[];
+  // Determine smart x-axis max: max(sigmaW*1.5, 3) but capped at 6
+  const xSimMax=Math.min(Math.max(sigmaW*1.8, 3.0), 6.0);
+  const xStep=xSimMax/80;
+  for(let dw=0;dw<=xSimMax;dw+=xStep){
+    const bT={...bPubBase,W:bPubBase.W+dw};
+    const u=findOpt(sv.pPub,bT).U;
+    simPts.push({x:parseFloat(dw.toFixed(3)),y:u});
+    targLine.push({x:parseFloat(dw.toFixed(3)),y:Upriv});
+  }
+  charts['sim']=new Chart(ctx3,{
+    type:'scatter',
+    data:{datasets:[
+      {type:'line',data:simPts,borderColor:'rgba(59,130,246,0.9)',borderWidth:2,
+       pointRadius:0,fill:false,parsing:false,showLine:true,label:'U*(Pub) après recapitalisation'},
+      {type:'line',data:targLine,borderColor:'rgba(245,158,11,0.8)',borderWidth:1.5,
+       borderDash:[6,4],pointRadius:0,fill:false,parsing:false,showLine:true,label:'U*(Priv) — cible'},
+      {type:'scatter',data:[{x:sigmaW,y:Upriv}],
+       backgroundColor:'rgba(16,185,129,1)',borderColor:'#fff',borderWidth:2,
+       pointRadius:9,pointStyle:'star',parsing:false,label:`Point égalisation ΔW=${sigmaW.toFixed(1)}`}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:{duration:400},parsing:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{color:'#94a3b8',font:{size:8,family:'DM Mono'},boxWidth:10,padding:6}}},
+      scales:{
+        x:{type:'linear',title:{display:true,text:'ΔW — Recapitalisation additionnelle',color:'#94a3b8',font:{family:'DM Mono',size:9}},
+           min:0,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:8}}},
+        y:{type:'linear',title:{display:true,text:'U*(Pub)',color:'#94a3b8',font:{family:'DM Mono',size:9}},
+           grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:8}}}
+      }
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// CALIBRATION BILAN → PARAMÈTRES → DINARS ALGÉRIENS
+// ════════════════════════════════════════════════════════
+
+// Default inputs matching the Algérie scenario (pub bank example)
+const CALIB_DEFAULTS = {
+  pub: {
+    // W = Tier1+Tier2+refinBA = 345+35+120 = 500 Mrds DA → facteur=125, wModèle=4.0
+    tier1: 345, tier2: 35, refinBA: 120,
+    // p_P: resNet=18, prov=12, NPL=25%, rec=40%, encours=400, RWA=750, CET1=13%
+    // coutRisque=25%×60%×400=60 → resAdj=18+12-60=-30 → fpEco=97.5 → pP_raw=3.25 → pP_mod=2.21 ✓
+    resultatNet: 18, provisions: 12, tauxNPL: 25, encoursBruts: 400, tauxRecouvrement: 40,
+    rwa: 750, ratioCET1cible: 13,
+    // p_S: mangAGagner=68.75 + surProv=60 + infra=21.25 = 150 Mrds DA/an → pS_mod=1.20 ✓
+    boni: [
+      {enc:300, rm:8.5, rb:0},    // Crédits emploi jeunes (ANSEJ/ANGEM) — taux 0%
+      {enc:400, rm:8.0, rb:2},    // Crédits agriculture — taux 2%
+      {enc:250, rm:7.5, rb:3},    // Crédits logement social — taux 3%
+      {enc:200, rm:8.0, rb:4}     // Crédits PME dirigés — taux 4%
+    ],
+    tauxProvDiriges: 50, tauxProvMoyen: 20, encoursDiriges: 800, anneesAmortiProv: 4,
+    chargesInfrasocia: 21.25,
+    pnb: 85,
+    wModele: 4.00
+  },
+  priv: {
+    // W = 35+5+10 = 50 Mrds DA → facteur=62.5, wModèle=0.8
+    tier1: 35, tier2: 5, refinBA: 10,
+    // p_P: resNet=4, prov=1.5, NPL=8%, rec=55%, encours=101, RWA=60, CET1=13%
+    // coutRisque=8%×45%×101=3.64 → resAdj=4+1.5-3.64=1.86 → fpEco=7.8 → pP_mod=0.80 ✓
+    resultatNet: 4, provisions: 1.5, tauxNPL: 8, encoursBruts: 101, tauxRecouvrement: 55,
+    rwa: 60, ratioCET1cible: 13,
+    // p_S: mangA=0.75 + surProv=1.92 + infra=13 = 15.67 Mrds DA/an → pS_mod=0.25 ✓
+    boni: [
+      {enc:30, rm:8.5, rb:6}      // Crédits RSE & clientèle institutionnelle — limités
+    ],
+    tauxProvDiriges: 20, tauxProvMoyen: 8, encoursDiriges: 80, anneesAmortiProv: 5,
+    chargesInfrasocia: 13,
+    pnb: 12,
+    wModele: 0.80
+  }
+};
+
+// Reactive calibration state
+let CB = {
+  pub:  JSON.parse(JSON.stringify(CALIB_DEFAULTS.pub)),
+  priv: JSON.parse(JSON.stringify(CALIB_DEFAULTS.priv)),
+  activeBank: 'pub'
+};
+
+function calcCalib(d){
+  // W
+  const W_DA = d.tier1 + d.tier2 + d.refinBA;
+  const facteurEchelle = W_DA / d.wModele;
+
+  // p_P
+  const coutRisqueNormatif = (d.tauxNPL/100) * (1 - d.tauxRecouvrement/100) * d.encoursBruts;
+  const resultatAjuste = d.resultatNet + d.provisions - coutRisqueNormatif;
+  const fpEconomiques = d.rwa * (d.ratioCET1cible/100);
+  const pP = fpEconomiques / Math.max(Math.abs(resultatAjuste), 0.1);
+  const pP_modele = pP * (d.wModele / (W_DA / d.pnb));
+
+  // p_S
+  const mangAGagner = d.boni.reduce((s,b)=>s+(b.rm-b.rb)/100*b.enc, 0);
+  const surProv = (d.tauxProvDiriges - d.tauxProvMoyen)/100 * d.encoursDiriges / d.anneesAmortiProv;
+  const infra = d.chargesInfrasocia;
+  const pS_DA = mangAGagner + surProv + infra;
+  const pS_pnb = pS_DA / Math.max(d.pnb, 0.1);
+  const pS_modele = pS_pnb * (d.wModele / (W_DA / Math.max(d.pnb, 0.1)));
+
+  return {
+    W_DA, facteurEchelle,
+    coutRisqueNormatif, resultatAjuste, fpEconomiques,
+    pP, pP_modele,
+    mangAGagner, surProv, infra, pS_DA, pS_pnb, pS_modele,
+    pnb: d.pnb, wModele: d.wModele
+  };
+}
+
+function applyCalibToModel(){
+  const rp = calcCalib(CB.pub);
+  const rv = calcCalib(CB.priv);
+  // Apply to state
+  ST.budPub.W    = CB.pub.wModele;
+  ST.budPub.pP   = parseFloat(rp.pP_modele.toFixed(2));
+  ST.budPub.pS   = parseFloat(rp.pS_modele.toFixed(2));
+  ST.budPriv.W   = CB.priv.wModele;
+  ST.budPriv.pP  = parseFloat(rv.pP_modele.toFixed(2));
+  ST.budPriv.pS  = parseFloat(rv.pS_modele.toFixed(2));
+  syncSliders();
+  alert(`✓ Paramètres mis à jour dans le modèle :\n\nBanque Publique : W=${ST.budPub.W} | pP=${ST.budPub.pP} | pS=${ST.budPub.pS}\nBanque Privée   : W=${ST.budPriv.W} | pP=${ST.budPriv.pP} | pS=${ST.budPriv.pS}\n\nVous pouvez maintenant consulter l'onglet Subvention Implicite.`);
+}
+
+function renderCalib(){
+  destroyAll();
+  document.getElementById('kstrip').innerHTML='';
+
+  const rp = calcCalib(CB.pub);
+  const rv = calcCalib(CB.priv);
+
+  // Subvention calculation using model results with calibrated params
+  const bPub2  = {W:CB.pub.wModele,  pP:rp.pP_modele, pS:rp.pS_modele,  Rstar:ST.budPub.Rstar};
+  const bPriv2 = {W:CB.priv.wModele, pP:rv.pP_modele, pS:rv.pS_modele,  Rstar:ST.budPriv.Rstar};
+  const optPub2  = findOpt(ST.pub,  bPub2);
+  const optPriv2 = findOpt(ST.priv, bPriv2);
+  const Upub2=optPub2.U, Upriv2=optPriv2.U;
+
+  // σ_pS in DA
+  const sig_pS_modele = (rp.pS_modele - rv.pS_modele) * optPub2.S;
+  const sig_pS_DA = sig_pS_modele * rp.pnb;
+
+  // σ_pP in DA
+  const sig_pP_modele = (rp.pP_modele - rv.pP_modele) * optPub2.P;
+  const sig_pP_DA = sig_pP_modele * rp.pnb;
+
+  // σ_W via sweep
+  let sigW_modele=0;
+  for(let dw=0;dw<=15;dw+=0.05){
+    const bT={...bPub2,W:bPub2.W+dw};
+    if(findOpt(ST.pub,bT).U>=Upriv2){sigW_modele=dw;break;}
+  }
+  const sig_W_DA = sigW_modele * rp.facteurEchelle;
+  const sig_total_DA = sig_pS_DA + sig_pP_DA;
+
+  const f2 = v => v.toFixed(2);
+  const f3 = v => v.toFixed(3);
+  const f1 = v => v.toFixed(1);
+  const clr = v => v<0?'var(--dan)':'var(--opt)';
+
+  const bankOptions = bank => `
+    <option value="pub" ${bank==='pub'?'selected':''}>Banque Publique</option>
+    <option value="priv" ${bank==='priv'?'selected':''}>Banque Privée</option>`;
+
+  const boniRows = (bk) => CB[bk].boni.map((b,i)=>`
+    <tr>
+      <td><input type="number" style="${iStyle}" value="${b.enc}" step="10"
+        oninput="CB['${bk}'].boni[${i}].enc=+this.value;refreshCalib()"></td>
+      <td><input type="number" style="${iStyle}" value="${b.rm}" step="0.5"
+        oninput="CB['${bk}'].boni[${i}].rm=+this.value;refreshCalib()"></td>
+      <td><input type="number" style="${iStyle}" value="${b.rb}" step="0.5"
+        oninput="CB['${bk}'].boni[${i}].rb=+this.value;refreshCalib()"></td>
+      <td style="color:var(--opt);font-family:'DM Mono',monospace;font-size:.68rem">
+        ${f2((b.rm-b.rb)/100*b.enc)} Mrds DA
+      </td>
+    </tr>`).join('');
+
+  const iStyle=`background:var(--sur3);border:1px solid var(--bdr);color:var(--txt);
+    font-family:'DM Mono',monospace;font-size:.68rem;padding:3px 6px;border-radius:3px;width:80px`;
+  const iStyleW=`background:var(--sur3);border:1px solid var(--bdr);color:var(--txt);
+    font-family:'DM Mono',monospace;font-size:.68rem;padding:3px 6px;border-radius:3px;width:100%`;
+
+  const mkField=(label,key,bank,val,step='1',note='')=>`
+    <div class="sr" style="margin-bottom:8px">
+      <div class="sl"><span class="sn" style="font-size:.68rem">${label}</span>
+        <span style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--mut)">${note}</span>
+      </div>
+      <input type="number" style="${iStyleW}" value="${val}" step="${step}"
+        oninput="CB['${bank}']['${key}']=+this.value;refreshCalib()">
+    </div>`;
+
+  document.getElementById('carea').innerHTML=`
+  <div class="cbox full" style="min-height:auto">
+    <div class="ctitle">
+      🔢 Calibration à partir des Données de Bilan — Conversion en Dinars Algériens
+      <button onclick="applyCalibToModel()" style="background:rgba(16,185,129,.15);border:1px solid var(--opt);color:var(--opt);
+        font-family:'DM Mono',monospace;font-size:.6rem;padding:4px 12px;border-radius:4px;cursor:pointer">
+        ↗ Appliquer au modèle
+      </button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+
+      <!-- COL 1: INPUTS Banque Publique -->
+      <div style="background:var(--sur2);border:1px solid rgba(59,130,246,.25);border-radius:7px;padding:12px">
+        <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--pub);margin-bottom:10px">
+          Données Bilan — Banque Publique
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase">▸ Ressources W (Mrds DA)</div>
+        ${mkField('Tier 1 (FP de base)','tier1','pub',CB.pub.tier1,10,'Mrds DA')}
+        ${mkField('Tier 2 (dettes subord.)','tier2','pub',CB.pub.tier2,5,'Mrds DA')}
+        ${mkField('Capacité résiduelle BA','refinBA','pub',CB.pub.refinBA,10,'Mrds DA')}
+
+        <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mut);margin:10px 0 6px;text-transform:uppercase">▸ Coût capital p_P</div>
+        ${mkField('Résultat net','resultatNet','pub',CB.pub.resultatNet,1,'Mrds DA')}
+        ${mkField('Provisions nettes','provisions','pub',CB.pub.provisions,5,'Mrds DA')}
+        ${mkField('Taux NPL (%)','tauxNPL','pub',CB.pub.tauxNPL,1,'%')}
+        ${mkField('Encours crédits bruts','encoursBruts','pub',CB.pub.encoursBruts,10,'Mrds DA')}
+        ${mkField('Taux recouvrement (%)','tauxRecouvrement','pub',CB.pub.tauxRecouvrement,5,'%')}
+        ${mkField('RWA (actifs pondérés)','rwa','pub',CB.pub.rwa,10,'Mrds DA')}
+        ${mkField('Ratio CET1 cible (%)','ratioCET1cible','pub',CB.pub.ratioCET1cible,0.5,'%')}
+
+        <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mut);margin:10px 0 6px;text-transform:uppercase">▸ Coût mission sociale p_S</div>
+        <div style="font-size:.65rem;color:var(--mut);margin-bottom:5px">Lignes de crédit bonifiées :</div>
+        <table style="width:100%;border-collapse:collapse;font-size:.62rem;margin-bottom:8px">
+          <thead><tr style="border-bottom:1px solid var(--bdr)">
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">Encours<br>(Mrds)</th>
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">r_marché<br>(%)</th>
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">r_bonifié<br>(%)</th>
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">Écart</th>
+          </tr></thead>
+          <tbody id="boni-pub">${boniRows('pub')}</tbody>
+        </table>
+        ${mkField('Taux prov. crédits dirigés (%)','tauxProvDiriges','pub',CB.pub.tauxProvDiriges,1,'%')}
+        ${mkField('Taux prov. moyen portefeuille (%)','tauxProvMoyen','pub',CB.pub.tauxProvMoyen,1,'%')}
+        ${mkField('Encours crédits dirigés','encoursDiriges','pub',CB.pub.encoursDiriges,10,'Mrds DA')}
+        ${mkField('Durée amortissement (ans)','anneesAmortiProv','pub',CB.pub.anneesAmortiProv,1,'ans')}
+        ${mkField('Charges infra. sociale/an','chargesInfrasocia','pub',CB.pub.chargesInfrasocia,0.5,'Mrds DA')}
+        ${mkField('PNB total','pnb','pub',CB.pub.pnb,5,'Mrds DA')}
+        ${mkField('W modèle (unités)','wModele','pub',CB.pub.wModele,0.1,'unités')}
+      </div>
+
+      <!-- COL 2: INPUTS Banque Privée -->
+      <div style="background:var(--sur2);border:1px solid rgba(245,158,11,.25);border-radius:7px;padding:12px">
+        <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--prv);margin-bottom:10px">
+          Données Bilan — Banque Privée
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mut);margin-bottom:6px;text-transform:uppercase">▸ Ressources W (Mrds DA)</div>
+        ${mkField('Tier 1 (FP de base)','tier1','priv',CB.priv.tier1,5,'Mrds DA')}
+        ${mkField('Tier 2 (dettes subord.)','tier2','priv',CB.priv.tier2,1,'Mrds DA')}
+        ${mkField('Capacité résiduelle BA','refinBA','priv',CB.priv.refinBA,1,'Mrds DA')}
+
+        <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mut);margin:10px 0 6px;text-transform:uppercase">▸ Coût capital p_P</div>
+        ${mkField('Résultat net','resultatNet','priv',CB.priv.resultatNet,0.5,'Mrds DA')}
+        ${mkField('Provisions nettes','provisions','priv',CB.priv.provisions,0.5,'Mrds DA')}
+        ${mkField('Taux NPL (%)','tauxNPL','priv',CB.priv.tauxNPL,1,'%')}
+        ${mkField('Encours crédits bruts','encoursBruts','priv',CB.priv.encoursBruts,5,'Mrds DA')}
+        ${mkField('Taux recouvrement (%)','tauxRecouvrement','priv',CB.priv.tauxRecouvrement,5,'%')}
+        ${mkField('RWA (actifs pondérés)','rwa','priv',CB.priv.rwa,5,'Mrds DA')}
+        ${mkField('Ratio CET1 cible (%)','ratioCET1cible','priv',CB.priv.ratioCET1cible,0.5,'%')}
+
+        <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mut);margin:10px 0 6px;text-transform:uppercase">▸ Coût mission sociale p_S</div>
+        <div style="font-size:.65rem;color:var(--mut);margin-bottom:5px">Lignes de crédit bonifiées :</div>
+        <table style="width:100%;border-collapse:collapse;font-size:.62rem;margin-bottom:8px">
+          <thead><tr style="border-bottom:1px solid var(--bdr)">
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">Encours<br>(Mrds)</th>
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">r_marché<br>(%)</th>
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">r_bonifié<br>(%)</th>
+            <th style="color:var(--mut);padding:3px 4px;text-align:left">Écart</th>
+          </tr></thead>
+          <tbody id="boni-priv">${boniRows('priv')}</tbody>
+        </table>
+        ${mkField('Taux prov. crédits dirigés (%)','tauxProvDiriges','priv',CB.priv.tauxProvDiriges,1,'%')}
+        ${mkField('Taux prov. moyen portefeuille (%)','tauxProvMoyen','priv',CB.priv.tauxProvMoyen,1,'%')}
+        ${mkField('Encours crédits dirigés','encoursDiriges','priv',CB.priv.encoursDiriges,5,'Mrds DA')}
+        ${mkField('Durée amortissement (ans)','anneesAmortiProv','priv',CB.priv.anneesAmortiProv,1,'ans')}
+        ${mkField('Charges infra. sociale/an','chargesInfrasocia','priv',CB.priv.chargesInfrasocia,0.1,'Mrds DA')}
+        ${mkField('PNB total','pnb','priv',CB.priv.pnb,1,'Mrds DA')}
+        ${mkField('W modèle (unités)','wModele','priv',CB.priv.wModele,0.1,'unités')}
+      </div>
+
+      <!-- COL 3: RÉSULTATS -->
+      <div style="display:flex;flex-direction:column;gap:10px">
+
+        <!-- W results -->
+        <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px">
+          <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:9px">Étape 1 — Calibration W</div>
+          <table style="width:100%;font-size:.7rem;border-collapse:collapse">
+            <tr><td style="color:var(--mut);padding:3px 0">W (Pub) en DA</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.W_DA)} Mrds DA</td></tr>
+            <tr><td style="color:var(--mut);padding:3px 0">W (Priv) en DA</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--prv)">${f1(rv.W_DA)} Mrds DA</td></tr>
+            <tr style="border-top:1px solid var(--bdr)"><td style="color:var(--mut);padding:3px 0">Facteur d'échelle (Pub)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--txt)">${f1(rp.facteurEchelle)} Mrds DA / unité</td></tr>
+            <tr><td style="color:var(--mut);padding:3px 0">Facteur d'échelle (Priv)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--txt)">${f1(rv.facteurEchelle)} Mrds DA / unité</td></tr>
+          </table>
+        </div>
+
+        <!-- p_P results -->
+        <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px">
+          <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:9px">Étape 2 — Calibration p_P (RAROC)</div>
+          <table style="width:100%;font-size:.7rem;border-collapse:collapse">
+            <tr><td style="color:var(--mut);padding:2px 0">Coût risque normatif (Pub)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.coutRisqueNormatif)} Mrds DA</td></tr>
+            <tr><td style="color:var(--mut);padding:2px 0">Résultat ajusté (Pub)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:${clr(rp.resultatAjuste)}">${f1(rp.resultatAjuste)} Mrds DA</td></tr>
+            <tr><td style="color:var(--mut);padding:2px 0">FP économiques requis (Pub)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.fpEconomiques)} Mrds DA</td></tr>
+            <tr style="border-top:1px solid var(--bdr)">
+              <td style="color:var(--txt);padding:3px 0;font-weight:500">→ p_P modèle (Pub)</td>
+              <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub);font-size:.8rem">${f3(rp.pP_modele)}</td>
+            </tr>
+            <tr><td style="color:var(--mut);padding:2px 0">Résultat ajusté (Priv)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:${clr(rv.resultatAjuste)}">${f1(rv.resultatAjuste)} Mrds DA</td></tr>
+            <tr style="border-top:1px solid var(--bdr)">
+              <td style="color:var(--txt);padding:3px 0;font-weight:500">→ p_P modèle (Priv)</td>
+              <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--prv);font-size:.8rem">${f3(rv.pP_modele)}</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- p_S results -->
+        <div style="background:var(--sur2);border:1px solid var(--bdr);border-radius:7px;padding:12px">
+          <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:9px">Étape 3 — Calibration p_S (Mission sociale)</div>
+          <table style="width:100%;font-size:.7rem;border-collapse:collapse">
+            <tr><td style="color:var(--mut);padding:2px 0">Manque à gagner bonifications</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.mangAGagner)} Mrds DA/an</td></tr>
+            <tr><td style="color:var(--mut);padding:2px 0">Surcoût provisionnement dirigés</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.surProv)} Mrds DA/an</td></tr>
+            <tr><td style="color:var(--mut);padding:2px 0">Charges infrastructure sociale</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.infra)} Mrds DA/an</td></tr>
+            <tr style="border-top:1px solid var(--bdr)"><td style="color:var(--txt);padding:3px 0">Total p_S en DA (Pub)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${f1(rp.pS_DA)} Mrds DA/an</td></tr>
+            <tr><td style="color:var(--txt);padding:3px 0;font-weight:500">→ p_S modèle (Pub)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub);font-size:.8rem">${f3(rp.pS_modele)}</td></tr>
+            <tr style="border-top:1px solid var(--bdr)"><td style="color:var(--txt);padding:3px 0;font-weight:500">→ p_S modèle (Priv)</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--prv);font-size:.8rem">${f3(rv.pS_modele)}</td></tr>
+          </table>
+        </div>
+
+        <!-- Subvention results -->
+        <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);border-radius:7px;padding:12px">
+          <div style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--opt);margin-bottom:9px">Étape 4 — Subvention Implicite en Mrds DA</div>
+          <table style="width:100%;font-size:.7rem;border-collapse:collapse">
+            <tr><td style="color:var(--mut);padding:3px 0">U*(Pub) calibré</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--pub)">${Upub2.toFixed(4)}</td></tr>
+            <tr><td style="color:var(--mut);padding:3px 0">U*(Priv) calibré</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--prv)">${Upriv2.toFixed(4)}</td></tr>
+            <tr><td style="color:var(--mut);padding:3px 0">Déficit ΔU</td><td style="text-align:right;font-family:'DM Mono',monospace;color:var(--dan)">${(Upriv2-Upub2).toFixed(4)}</td></tr>
+            <tr style="border-top:1px solid rgba(16,185,129,.2)">
+              <td style="color:var(--txt);padding:4px 0">σ_pS — Comp. bonifications<br><span style="font-size:.6rem;color:var(--mut)">(p_S_pub−p_S_priv) × S* × PNB</span></td>
+              <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--opt);font-size:.85rem">${f1(sig_pS_DA)} Mrds DA/an</td>
+            </tr>
+            <tr>
+              <td style="color:var(--txt);padding:4px 0">σ_pP — Assainissement NPL<br><span style="font-size:.6rem;color:var(--mut)">(p_P_pub−p_P_priv) × P* × PNB</span></td>
+              <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--opt);font-size:.85rem">${f1(sig_pP_DA)} Mrds DA/an</td>
+            </tr>
+            <tr>
+              <td style="color:var(--txt);padding:4px 0">σ_W — Recapitalisation<br><span style="font-size:.6rem;color:var(--mut)">ΔW modèle × Facteur échelle</span></td>
+              <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--opt);font-size:.85rem">${f1(sig_W_DA)} Mrds DA</td>
+            </tr>
+            <tr style="border-top:1px solid rgba(16,185,129,.3)">
+              <td style="color:var(--txt);padding:5px 0;font-size:.75rem;font-weight:600">SUBVENTION TOTALE<br><span style="font-size:.6rem;font-weight:400;color:var(--mut)">(flux annuel σ_pS + σ_pP)</span></td>
+              <td style="text-align:right;font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--opt)">${f1(sig_total_DA)} Mrds DA/an</td>
+            </tr>
+            <tr>
+              <td style="color:var(--txt);padding:3px 0;font-size:.7rem">Recapitalisation one-shot σ_W</td>
+              <td style="text-align:right;font-family:'DM Serif Display',serif;font-size:1.0rem;color:var(--acc2)">${f1(sig_W_DA)} Mrds DA</td>
+            </tr>
+          </table>
+          <div style="margin-top:8px;font-size:.64rem;color:var(--mut);line-height:1.7;border-top:1px solid rgba(16,185,129,.15);padding-top:8px">
+            <b style="color:var(--opt)">Facteur d'échelle :</b> 1 unité modèle = ${f1(rp.facteurEchelle)} Mrds DA<br>
+            <b style="color:var(--opt)">PNB Banque Publique :</b> ${rp.pnb} Mrds DA (base de conversion p_S, p_P)<br>
+            <b style="color:var(--opt)">S* calibré :</b> ${f3(optPub2.S)} | <b style="color:var(--opt)">P* calibré :</b> ${f3(optPub2.P)}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function refreshCalib(){
+  if(ST.view==='calib') renderCalib();
+}
+
+function resetAll(){
+  if(activeBtn){activeBtn.classList.remove('on');activeBtn=null;}
+  const algBtn=document.getElementById('btn-algerie');
+  if(algBtn) algBtn.classList.remove('on');
+  algerieActive=false;
+  ST.stress=null;
+  ST.pub=    {alpha:.35,beta:.40,gamma:.25,rho:-.50};
+  ST.priv=   {alpha:.55,beta:.20,gamma:.25,rho:-.20};
+  ST.budPub= {W:2.00,pP:1.00,pS:.80,Rstar:.50};
+  ST.budPriv={W:2.00,pP:1.00,pS:.80,Rstar:.50};
+  syncSliders();rerender();
+}
+
+window.addEventListener('load',()=>{setMode('both');setView('3d');});
+</script>
+</body>
+</html>
